@@ -18,26 +18,51 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Set up auth state listener FIRST
+    // Check for provider tokens in URL hash (from OAuth callback)
+    const extractTokensFromHash = () => {
+      const hash = window.location.hash.substring(1);
+      if (!hash) return null;
+      
+      const params = new URLSearchParams(hash);
+      const providerToken = params.get("provider_token");
+      const providerRefreshToken = params.get("provider_refresh_token");
+      
+      if (providerToken) {
+        console.log("Found provider tokens in URL hash");
+        // Clear hash from URL
+        window.history.replaceState(null, "", window.location.pathname);
+        return { providerToken, providerRefreshToken };
+      }
+      return null;
+    };
+
+    const hashTokens = extractTokensFromHash();
+
+    // Set up auth state listener
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, currentSession) => {
-        console.log("Auth event:", event, "Has provider_token:", !!currentSession?.provider_token);
+        console.log("Auth event:", event);
         
         setSession(currentSession);
         setUser(currentSession?.user ?? null);
         setLoading(false);
 
-        // Store provider tokens in database when available (on SIGNED_IN from OAuth)
-        if (event === "SIGNED_IN" && currentSession?.provider_token && currentSession.user) {
-          console.log("OAuth sign-in detected, saving tokens...");
-          // Use setTimeout to avoid deadlock with Supabase client
-          setTimeout(() => {
-            saveGoogleTokensWithRetry(
-              currentSession.user.id,
-              currentSession.provider_token!,
-              currentSession.provider_refresh_token || null
-            );
-          }, 0);
+        // Store provider tokens on SIGNED_IN event
+        if (event === "SIGNED_IN" && currentSession?.user) {
+          // Try session tokens first, then hash tokens
+          const accessToken = currentSession.provider_token || hashTokens?.providerToken;
+          const refreshToken = currentSession.provider_refresh_token || hashTokens?.providerRefreshToken;
+          
+          if (accessToken) {
+            console.log("OAuth sign-in detected, saving tokens...");
+            setTimeout(() => {
+              saveGoogleTokensWithRetry(
+                currentSession.user.id,
+                accessToken,
+                refreshToken || null
+              );
+            }, 0);
+          }
         }
       }
     );
@@ -47,6 +72,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(existingSession);
       setUser(existingSession?.user ?? null);
       setLoading(false);
+      
+      // If we have hash tokens and a session but no SIGNED_IN event fired yet
+      if (hashTokens && existingSession?.user) {
+        console.log("Session exists with hash tokens, saving...");
+        saveGoogleTokensWithRetry(
+          existingSession.user.id,
+          hashTokens.providerToken,
+          hashTokens.providerRefreshToken || null
+        );
+      }
     });
 
     return () => subscription.unsubscribe();
