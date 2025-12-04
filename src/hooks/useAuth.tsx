@@ -19,25 +19,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     // Set up auth state listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, session) => {
-        setSession(session);
-        setUser(session?.user ?? null);
+      (event, currentSession) => {
+        setSession(currentSession);
+        setUser(currentSession?.user ?? null);
         setLoading(false);
 
-        // Store provider token for Google API access
-        if (session?.provider_token) {
-          localStorage.setItem("google_access_token", session.provider_token);
-        }
-        if (session?.provider_refresh_token) {
-          localStorage.setItem("google_refresh_token", session.provider_refresh_token);
+        // Store provider tokens in database when available (only on initial OAuth)
+        if (currentSession?.provider_token && currentSession.user) {
+          // Use setTimeout to avoid deadlock with Supabase client
+          setTimeout(() => {
+            saveGoogleTokens(
+              currentSession.user.id,
+              currentSession.provider_token!,
+              currentSession.provider_refresh_token || null
+            );
+          }, 0);
         }
       }
     );
 
     // THEN check for existing session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
+    supabase.auth.getSession().then(({ data: { session: existingSession } }) => {
+      setSession(existingSession);
+      setUser(existingSession?.user ?? null);
       setLoading(false);
     });
 
@@ -45,8 +49,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = async () => {
-    localStorage.removeItem("google_access_token");
-    localStorage.removeItem("google_refresh_token");
     await supabase.auth.signOut();
   };
 
@@ -55,6 +57,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       {children}
     </AuthContext.Provider>
   );
+}
+
+async function saveGoogleTokens(
+  userId: string,
+  accessToken: string,
+  refreshToken: string | null
+) {
+  try {
+    const expiresAt = new Date(Date.now() + 3600 * 1000).toISOString(); // 1 hour from now
+    
+    const { error } = await supabase
+      .from("profiles")
+      .update({
+        google_access_token: accessToken,
+        google_refresh_token: refreshToken,
+        google_token_expires_at: expiresAt,
+      })
+      .eq("user_id", userId);
+
+    if (error) {
+      console.error("Error saving Google tokens:", error);
+    } else {
+      console.log("Google tokens saved successfully");
+    }
+  } catch (err) {
+    console.error("Failed to save Google tokens:", err);
+  }
 }
 
 export function useAuth() {

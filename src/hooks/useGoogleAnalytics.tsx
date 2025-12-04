@@ -44,22 +44,39 @@ export function useGoogleAnalytics() {
   const [accounts, setAccounts] = useState<AnalyticsAccount[]>([]);
   const [data, setData] = useState<AnalyticsData | null>(null);
 
-  const getTokens = () => {
-    const accessToken = localStorage.getItem("google_access_token");
-    const refreshToken = localStorage.getItem("google_refresh_token");
-    return { accessToken, refreshToken };
+  const getTokensFromDb = async () => {
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (!sessionData.session?.user) {
+      return { accessToken: null, refreshToken: null };
+    }
+
+    const { data: profile, error } = await supabase
+      .from("profiles")
+      .select("google_access_token, google_refresh_token")
+      .eq("user_id", sessionData.session.user.id)
+      .maybeSingle();
+
+    if (error || !profile) {
+      console.error("Error fetching tokens:", error);
+      return { accessToken: null, refreshToken: null };
+    }
+
+    return {
+      accessToken: profile.google_access_token,
+      refreshToken: profile.google_refresh_token,
+    };
   };
 
   const callAnalyticsApi = async (action: string, params: object = {}) => {
-    const { accessToken, refreshToken } = getTokens();
+    const { accessToken, refreshToken } = await getTokensFromDb();
     
     if (!accessToken && !refreshToken) {
-      throw new Error("No Google tokens available. Please sign in again.");
+      throw new Error("Нет доступа к Google Analytics. Пожалуйста, войдите снова.");
     }
 
     const { data: sessionData } = await supabase.auth.getSession();
     if (!sessionData.session) {
-      throw new Error("Not authenticated");
+      throw new Error("Не авторизован");
     }
 
     const response = await supabase.functions.invoke("google-analytics", {
@@ -67,6 +84,7 @@ export function useGoogleAnalytics() {
         action,
         accessToken,
         refreshToken,
+        userId: sessionData.session.user.id,
         ...params,
       },
     });
@@ -85,9 +103,10 @@ export function useGoogleAnalytics() {
       const accountsList = result.accountSummaries || [];
       setAccounts(accountsList);
       return accountsList;
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "Неизвестная ошибка";
       console.error("Error fetching accounts:", error);
-      toast.error("Ошибка загрузки аккаунтов: " + error.message);
+      toast.error("Ошибка загрузки аккаунтов: " + message);
       return [];
     } finally {
       setLoading(false);
@@ -190,9 +209,10 @@ export function useGoogleAnalytics() {
 
       setData(analyticsData);
       return analyticsData;
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "Неизвестная ошибка";
       console.error("Error fetching analytics:", error);
-      toast.error("Ошибка загрузки данных: " + error.message);
+      toast.error("Ошибка загрузки данных: " + message);
       return null;
     } finally {
       setLoading(false);
