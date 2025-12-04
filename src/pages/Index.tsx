@@ -11,6 +11,8 @@ import { TopPages } from "@/components/dashboard/TopPages";
 import { DeviceBreakdown } from "@/components/dashboard/DeviceBreakdown";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 const Index = () => {
   const navigate = useNavigate();
@@ -20,6 +22,46 @@ const Index = () => {
   const [selectedSite, setSelectedSite] = useState("");
   const [dateRange, setDateRange] = useState("7d");
   const [initialized, setInitialized] = useState(false);
+  const [tokensSaved, setTokensSaved] = useState(false);
+
+  // Handle OAuth callback - extract and save tokens from URL hash
+  useEffect(() => {
+    const handleOAuthTokens = async () => {
+      const hashParams = new URLSearchParams(window.location.hash.substring(1));
+      const providerToken = hashParams.get("provider_token");
+      const providerRefreshToken = hashParams.get("provider_refresh_token");
+      
+      if (providerToken && user && !tokensSaved) {
+        console.log("Provider tokens found in URL hash, saving...");
+        setTokensSaved(true);
+        
+        const expiresAt = new Date(Date.now() + 3600 * 1000).toISOString();
+        
+        const { error } = await supabase
+          .from("profiles")
+          .update({
+            google_access_token: providerToken,
+            google_refresh_token: providerRefreshToken,
+            google_token_expires_at: expiresAt,
+          })
+          .eq("user_id", user.id);
+
+        if (error) {
+          console.error("Error saving tokens:", error);
+          toast.error("Ошибка сохранения токенов Google");
+        } else {
+          console.log("Tokens saved successfully!");
+          toast.success("Подключено к Google Analytics");
+          // Clear hash from URL
+          window.history.replaceState(null, "", window.location.pathname);
+        }
+      }
+    };
+
+    if (user) {
+      handleOAuthTokens();
+    }
+  }, [user, tokensSaved]);
 
   // Redirect to auth if not logged in
   useEffect(() => {
@@ -28,18 +70,24 @@ const Index = () => {
     }
   }, [user, authLoading, navigate]);
 
-  // Fetch accounts on mount
+  // Fetch accounts on mount (after tokens are saved)
   useEffect(() => {
-    if (user && !initialized) {
-      setInitialized(true);
-      fetchAccounts().then((accs) => {
+    const initializeAnalytics = async () => {
+      if (user && !initialized) {
+        // Small delay to ensure tokens are saved
+        await new Promise(resolve => setTimeout(resolve, 500));
+        
+        setInitialized(true);
+        const accs = await fetchAccounts();
         if (accs.length > 0 && accs[0].propertySummaries?.length) {
           const firstProperty = accs[0].propertySummaries[0].property;
           const propertyId = firstProperty.split("/").pop();
           setSelectedSite(propertyId || "");
         }
-      });
-    }
+      }
+    };
+    
+    initializeAnalytics();
   }, [user, initialized, fetchAccounts]);
 
   // Fetch data when site changes

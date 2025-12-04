@@ -10,12 +10,43 @@ const Auth = () => {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    // Handle OAuth callback - extract tokens from URL hash
+    const handleOAuthCallback = async () => {
+      const hashParams = new URLSearchParams(window.location.hash.substring(1));
+      const accessToken = hashParams.get("provider_token");
+      const refreshToken = hashParams.get("provider_refresh_token");
+      
+      if (accessToken) {
+        console.log("Provider tokens found in URL, saving...");
+        // Wait for session to be established
+        const { data: { session } } = await supabase.auth.getSession();
+        
+        if (session?.user) {
+          await saveGoogleTokens(session.user.id, accessToken, refreshToken);
+        }
+      }
+    };
+
     // Check if already logged in
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (session) {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+      console.log("Auth event:", event, "Session:", !!session);
+      
+      if (event === "SIGNED_IN" && session) {
+        // Try to get provider token from session
+        if (session.provider_token) {
+          console.log("Provider token from session, saving...");
+          await saveGoogleTokens(
+            session.user.id,
+            session.provider_token,
+            session.provider_refresh_token || null
+          );
+        }
         navigate("/");
       }
     });
+
+    // Check URL hash first
+    handleOAuthCallback();
 
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) {
@@ -117,5 +148,34 @@ const Auth = () => {
     </div>
   );
 };
+
+async function saveGoogleTokens(
+  userId: string,
+  accessToken: string,
+  refreshToken: string | null
+) {
+  try {
+    const expiresAt = new Date(Date.now() + 3600 * 1000).toISOString();
+    
+    const { error } = await supabase
+      .from("profiles")
+      .update({
+        google_access_token: accessToken,
+        google_refresh_token: refreshToken,
+        google_token_expires_at: expiresAt,
+      })
+      .eq("user_id", userId);
+
+    if (error) {
+      console.error("Error saving Google tokens:", error);
+      toast.error("Ошибка сохранения токенов");
+    } else {
+      console.log("Google tokens saved successfully");
+      toast.success("Токены Google сохранены");
+    }
+  } catch (err) {
+    console.error("Failed to save Google tokens:", err);
+  }
+}
 
 export default Auth;
