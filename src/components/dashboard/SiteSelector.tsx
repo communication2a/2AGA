@@ -5,26 +5,46 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Globe } from "lucide-react";
+import { Globe, Loader2 } from "lucide-react";
 
-const sites = [
-  { id: "1", name: "mywebsite.com", icon: "🌐" },
-  { id: "2", name: "blog.mywebsite.com", icon: "📝" },
-  { id: "3", name: "shop.mywebsite.com", icon: "🛒" },
-];
+interface Site {
+  id: string;
+  name: string;
+  account?: string;
+}
 
 interface SiteSelectorProps {
   value: string;
   onValueChange: (value: string) => void;
+  sites?: Site[];
+  loading?: boolean;
 }
 
-export function SiteSelector({ value, onValueChange }: SiteSelectorProps) {
+export function SiteSelector({ value, onValueChange, sites = [], loading }: SiteSelectorProps) {
+  if (loading) {
+    return (
+      <div className="flex items-center gap-2 px-3 py-2 bg-secondary border border-border rounded-md w-[280px]">
+        <Loader2 className="h-4 w-4 animate-spin text-primary" />
+        <span className="text-sm text-muted-foreground">Загрузка сайтов...</span>
+      </div>
+    );
+  }
+
+  if (sites.length === 0) {
+    return (
+      <div className="flex items-center gap-2 px-3 py-2 bg-secondary border border-border rounded-md w-[280px]">
+        <Globe className="h-4 w-4 text-muted-foreground" />
+        <span className="text-sm text-muted-foreground">Нет доступных сайтов</span>
+      </div>
+    );
+  }
+
   return (
     <Select value={value} onValueChange={onValueChange}>
       <SelectTrigger className="w-[280px] bg-secondary border-border">
         <div className="flex items-center gap-2">
           <Globe className="h-4 w-4 text-primary" />
-          <SelectValue placeholder="Select a site" />
+          <SelectValue placeholder="Выберите сайт" />
         </div>
       </SelectTrigger>
       <SelectContent className="bg-card border-border">
@@ -35,7 +55,7 @@ export function SiteSelector({ value, onValueChange }: SiteSelectorProps) {
             className="focus:bg-secondary"
           >
             <span className="flex items-center gap-2">
-              <span>{site.icon}</span>
+              <span>🌐</span>
               <span>{site.name}</span>
             </span>
           </SelectItem>

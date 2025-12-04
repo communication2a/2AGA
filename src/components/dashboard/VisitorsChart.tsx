@@ -1,21 +1,35 @@
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Skeleton } from "@/components/ui/skeleton";
 
-const data = [
-  { date: "Mon", visitors: 2400, pageViews: 4200 },
-  { date: "Tue", visitors: 1398, pageViews: 3100 },
-  { date: "Wed", visitors: 9800, pageViews: 15200 },
-  { date: "Thu", visitors: 3908, pageViews: 6800 },
-  { date: "Fri", visitors: 4800, pageViews: 8100 },
-  { date: "Sat", visitors: 3800, pageViews: 6400 },
-  { date: "Sun", visitors: 4300, pageViews: 7200 },
-];
+interface DailyData {
+  date: string;
+  visitors: number;
+  pageViews: number;
+}
 
-export function VisitorsChart() {
+interface VisitorsChartProps {
+  data?: DailyData[];
+  loading?: boolean;
+}
+
+export function VisitorsChart({ data, loading }: VisitorsChartProps) {
+  if (loading || !data) {
+    return (
+      <div className="card-glass p-6 opacity-0 animate-slide-up" style={{ animationDelay: "400ms" }}>
+        <div className="mb-6">
+          <Skeleton className="h-6 w-40 bg-secondary mb-2" />
+          <Skeleton className="h-4 w-32 bg-secondary" />
+        </div>
+        <Skeleton className="h-[300px] w-full bg-secondary rounded-lg" />
+      </div>
+    );
+  }
+
   return (
     <div className="card-glass p-6 opacity-0 animate-slide-up" style={{ animationDelay: "400ms" }}>
       <div className="mb-6">
-        <h3 className="text-lg font-semibold text-foreground">Visitors Overview</h3>
-        <p className="text-sm text-muted-foreground">Weekly traffic statistics</p>
+        <h3 className="text-lg font-semibold text-foreground">Посещаемость</h3>
+        <p className="text-sm text-muted-foreground">Статистика за выбранный период</p>
       </div>
       
       <div className="h-[300px] w-full">
@@ -41,7 +55,7 @@ export function VisitorsChart() {
               axisLine={false}
               tickLine={false}
               tick={{ fill: 'hsl(215, 20%, 55%)', fontSize: 12 }}
-              tickFormatter={(value) => `${(value / 1000).toFixed(0)}k`}
+              tickFormatter={(value) => value >= 1000 ? `${(value / 1000).toFixed(0)}k` : value}
             />
             <Tooltip 
               contentStyle={{
@@ -59,7 +73,7 @@ export function VisitorsChart() {
               stroke="hsl(262, 83%, 58%)"
               strokeWidth={2}
               fill="url(#pageViewsGradient)"
-              name="Page Views"
+              name="Просмотры"
             />
             <Area
               type="monotone"
@@ -67,7 +81,7 @@ export function VisitorsChart() {
               stroke="hsl(186, 100%, 50%)"
               strokeWidth={2}
               fill="url(#visitorsGradient)"
-              name="Visitors"
+              name="Посетители"
             />
           </AreaChart>
         </ResponsiveContainer>
@@ -76,11 +90,11 @@ export function VisitorsChart() {
       <div className="flex items-center gap-6 mt-4">
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 rounded-full bg-primary" />
-          <span className="text-sm text-muted-foreground">Visitors</span>
+          <span className="text-sm text-muted-foreground">Посетители</span>
         </div>
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 rounded-full bg-accent" />
-          <span className="text-sm text-muted-foreground">Page Views</span>
+          <span className="text-sm text-muted-foreground">Просмотры</span>
         </div>
       </div>
     </div>
