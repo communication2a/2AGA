@@ -22,46 +22,8 @@ const Index = () => {
   const [selectedSite, setSelectedSite] = useState("");
   const [dateRange, setDateRange] = useState("7d");
   const [initialized, setInitialized] = useState(false);
-  const [tokensSaved, setTokensSaved] = useState(false);
 
-  // Handle OAuth callback - extract and save tokens from URL hash
-  useEffect(() => {
-    const handleOAuthTokens = async () => {
-      const hashParams = new URLSearchParams(window.location.hash.substring(1));
-      const providerToken = hashParams.get("provider_token");
-      const providerRefreshToken = hashParams.get("provider_refresh_token");
-      
-      if (providerToken && user && !tokensSaved) {
-        console.log("Provider tokens found in URL hash, saving...");
-        setTokensSaved(true);
-        
-        const expiresAt = new Date(Date.now() + 3600 * 1000).toISOString();
-        
-        const { error } = await supabase
-          .from("profiles")
-          .update({
-            google_access_token: providerToken,
-            google_refresh_token: providerRefreshToken,
-            google_token_expires_at: expiresAt,
-          })
-          .eq("user_id", user.id);
-
-        if (error) {
-          console.error("Error saving tokens:", error);
-          toast.error("Ошибка сохранения токенов Google");
-        } else {
-          console.log("Tokens saved successfully!");
-          toast.success("Подключено к Google Analytics");
-          // Clear hash from URL
-          window.history.replaceState(null, "", window.location.pathname);
-        }
-      }
-    };
-
-    if (user) {
-      handleOAuthTokens();
-    }
-  }, [user, tokensSaved]);
+  // Note: OAuth tokens are now handled by useAuth hook
 
   // Redirect to auth if not logged in
   useEffect(() => {
