@@ -1,6 +1,7 @@
 import { useState, useEffect, createContext, useContext, ReactNode } from "react";
 import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 interface AuthContextType {
   user: User | null;
@@ -20,15 +21,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Set up auth state listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, currentSession) => {
+        console.log("Auth event:", event, "Has provider_token:", !!currentSession?.provider_token);
+        
         setSession(currentSession);
         setUser(currentSession?.user ?? null);
         setLoading(false);
 
-        // Store provider tokens in database when available (only on initial OAuth)
-        if (currentSession?.provider_token && currentSession.user) {
+        // Store provider tokens in database when available (on SIGNED_IN from OAuth)
+        if (event === "SIGNED_IN" && currentSession?.provider_token && currentSession.user) {
+          console.log("OAuth sign-in detected, saving tokens...");
           // Use setTimeout to avoid deadlock with Supabase client
           setTimeout(() => {
-            saveGoogleTokens(
+            saveGoogleTokensWithRetry(
               currentSession.user.id,
               currentSession.provider_token!,
               currentSession.provider_refresh_token || null
@@ -59,30 +63,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 }
 
-async function saveGoogleTokens(
+async function saveGoogleTokensWithRetry(
   userId: string,
   accessToken: string,
-  refreshToken: string | null
+  refreshToken: string | null,
+  retries = 3
 ) {
-  try {
-    const expiresAt = new Date(Date.now() + 3600 * 1000).toISOString(); // 1 hour from now
-    
-    const { error } = await supabase
-      .from("profiles")
-      .update({
-        google_access_token: accessToken,
-        google_refresh_token: refreshToken,
-        google_token_expires_at: expiresAt,
-      })
-      .eq("user_id", userId);
+  const expiresAt = new Date(Date.now() + 3600 * 1000).toISOString(); // 1 hour from now
+  
+  for (let attempt = 0; attempt < retries; attempt++) {
+    try {
+      // Wait a bit for profile to be created by trigger
+      if (attempt > 0) {
+        await new Promise(resolve => setTimeout(resolve, 500 * attempt));
+      }
+      
+      const { error } = await supabase
+        .from("profiles")
+        .update({
+          google_access_token: accessToken,
+          google_refresh_token: refreshToken,
+          google_token_expires_at: expiresAt,
+        })
+        .eq("user_id", userId);
 
-    if (error) {
-      console.error("Error saving Google tokens:", error);
-    } else {
-      console.log("Google tokens saved successfully");
+      if (error) {
+        console.error(`Attempt ${attempt + 1}: Error saving Google tokens:`, error);
+        if (attempt === retries - 1) {
+          toast.error("Не удалось сохранить токены Google");
+        }
+      } else {
+        console.log("Google tokens saved successfully!");
+        toast.success("Подключено к Google Analytics");
+        return;
+      }
+    } catch (err) {
+      console.error(`Attempt ${attempt + 1}: Failed to save Google tokens:`, err);
     }
-  } catch (err) {
-    console.error("Failed to save Google tokens:", err);
   }
 }
 
