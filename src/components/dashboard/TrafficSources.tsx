@@ -1,18 +1,54 @@
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
+import { Skeleton } from "@/components/ui/skeleton";
 
-const data = [
-  { name: "Organic Search", value: 45, color: "hsl(186, 100%, 50%)" },
-  { name: "Direct", value: 25, color: "hsl(262, 83%, 58%)" },
-  { name: "Social", value: 18, color: "hsl(142, 71%, 45%)" },
-  { name: "Referral", value: 12, color: "hsl(38, 92%, 50%)" },
+interface TrafficSource {
+  name: string;
+  value: number;
+}
+
+interface TrafficSourcesProps {
+  data?: TrafficSource[];
+  loading?: boolean;
+}
+
+const COLORS = [
+  "hsl(186, 100%, 50%)",
+  "hsl(262, 83%, 58%)",
+  "hsl(142, 71%, 45%)",
+  "hsl(38, 92%, 50%)",
+  "hsl(340, 82%, 52%)",
 ];
 
-export function TrafficSources() {
+export function TrafficSources({ data, loading }: TrafficSourcesProps) {
+  if (loading || !data) {
+    return (
+      <div className="card-glass p-6 opacity-0 animate-slide-up" style={{ animationDelay: "500ms" }}>
+        <div className="mb-6">
+          <Skeleton className="h-6 w-32 bg-secondary mb-2" />
+          <Skeleton className="h-4 w-40 bg-secondary" />
+        </div>
+        <div className="flex items-center gap-8">
+          <Skeleton className="h-[180px] w-[180px] rounded-full bg-secondary" />
+          <div className="flex-1 space-y-3">
+            {Array(4).fill(0).map((_, i) => (
+              <Skeleton key={i} className="h-6 w-full bg-secondary" />
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const chartData = data.map((item, index) => ({
+    ...item,
+    color: COLORS[index % COLORS.length],
+  }));
+
   return (
     <div className="card-glass p-6 opacity-0 animate-slide-up" style={{ animationDelay: "500ms" }}>
       <div className="mb-6">
-        <h3 className="text-lg font-semibold text-foreground">Traffic Sources</h3>
-        <p className="text-sm text-muted-foreground">Where your visitors come from</p>
+        <h3 className="text-lg font-semibold text-foreground">Источники трафика</h3>
+        <p className="text-sm text-muted-foreground">Откуда приходят посетители</p>
       </div>
 
       <div className="flex items-center gap-8">
@@ -20,7 +56,7 @@ export function TrafficSources() {
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
-                data={data}
+                data={chartData}
                 cx="50%"
                 cy="50%"
                 innerRadius={50}
@@ -28,7 +64,7 @@ export function TrafficSources() {
                 paddingAngle={3}
                 dataKey="value"
               >
-                {data.map((entry, index) => (
+                {chartData.map((entry, index) => (
                   <Cell key={`cell-${index}`} fill={entry.color} />
                 ))}
               </Pie>
@@ -45,7 +81,7 @@ export function TrafficSources() {
         </div>
 
         <div className="flex-1 space-y-3">
-          {data.map((item) => (
+          {chartData.map((item) => (
             <div key={item.name} className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div 

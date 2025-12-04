@@ -1,0 +1,261 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
+
+const GOOGLE_CLIENT_ID = Deno.env.get("GOOGLE_CLIENT_ID");
+const GOOGLE_CLIENT_SECRET = Deno.env.get("GOOGLE_CLIENT_SECRET");
+
+async function refreshAccessToken(refreshToken: string): Promise<string | null> {
+  try {
+    const response = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: GOOGLE_CLIENT_ID!,
+        client_secret: GOOGLE_CLIENT_SECRET!,
+        refresh_token: refreshToken,
+        grant_type: "refresh_token",
+      }),
+    });
+
+    const data = await response.json();
+    if (data.access_token) {
+      return data.access_token;
+    }
+    console.error("Failed to refresh token:", data);
+    return null;
+  } catch (error) {
+    console.error("Error refreshing token:", error);
+    return null;
+  }
+}
+
+async function fetchGoogleAnalytics(accessToken: string, endpoint: string, body?: object) {
+  const baseUrl = "https://analyticsdata.googleapis.com/v1beta";
+  
+  const response = await fetch(`${baseUrl}${endpoint}`, {
+    method: body ? "POST" : "GET",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+
+  if (!response.ok) {
+    const error = await response.text();
+    console.error("Google Analytics API error:", error);
+    throw new Error(`Google Analytics API error: ${response.status}`);
+  }
+
+  return response.json();
+}
+
+async function listAccounts(accessToken: string) {
+  const response = await fetch(
+    "https://analyticsadmin.googleapis.com/v1beta/accountSummaries",
+    {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    }
+  );
+
+  if (!response.ok) {
+    const error = await response.text();
+    console.error("Failed to list accounts:", error);
+    throw new Error(`Failed to list accounts: ${response.status}`);
+  }
+
+  return response.json();
+}
+
+serve(async (req) => {
+  // Handle CORS preflight
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) {
+      return new Response(
+        JSON.stringify({ error: "Missing authorization header" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Create Supabase client
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabase = createClient(supabaseUrl, supabaseKey);
+
+    // Get user from JWT
+    const token = authHeader.replace("Bearer ", "");
+    const { data: { user }, error: userError } = await supabase.auth.getUser(token);
+
+    if (userError || !user) {
+      console.error("Auth error:", userError);
+      return new Response(
+        JSON.stringify({ error: "Invalid user token" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const { action, propertyId, startDate, endDate, accessToken, refreshToken } = await req.json();
+
+    console.log(`Processing action: ${action} for user: ${user.id}`);
+
+    let googleAccessToken = accessToken;
+
+    // Try to refresh token if we have a refresh token
+    if (refreshToken && !googleAccessToken) {
+      googleAccessToken = await refreshAccessToken(refreshToken);
+    }
+
+    if (!googleAccessToken) {
+      return new Response(
+        JSON.stringify({ error: "No valid Google access token" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    let result;
+
+    switch (action) {
+      case "listAccounts":
+        result = await listAccounts(googleAccessToken);
+        break;
+
+      case "getReport":
+        if (!propertyId) {
+          return new Response(
+            JSON.stringify({ error: "Property ID is required" }),
+            { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+
+        result = await fetchGoogleAnalytics(
+          googleAccessToken,
+          `/properties/${propertyId}:runReport`,
+          {
+            dateRanges: [
+              {
+                startDate: startDate || "7daysAgo",
+                endDate: endDate || "today",
+              },
+            ],
+            dimensions: [{ name: "date" }],
+            metrics: [
+              { name: "activeUsers" },
+              { name: "screenPageViews" },
+              { name: "sessions" },
+              { name: "bounceRate" },
+              { name: "averageSessionDuration" },
+            ],
+          }
+        );
+        break;
+
+      case "getTrafficSources":
+        if (!propertyId) {
+          return new Response(
+            JSON.stringify({ error: "Property ID is required" }),
+            { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+
+        result = await fetchGoogleAnalytics(
+          googleAccessToken,
+          `/properties/${propertyId}:runReport`,
+          {
+            dateRanges: [
+              {
+                startDate: startDate || "7daysAgo",
+                endDate: endDate || "today",
+              },
+            ],
+            dimensions: [{ name: "sessionDefaultChannelGroup" }],
+            metrics: [{ name: "sessions" }],
+          }
+        );
+        break;
+
+      case "getTopPages":
+        if (!propertyId) {
+          return new Response(
+            JSON.stringify({ error: "Property ID is required" }),
+            { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+
+        result = await fetchGoogleAnalytics(
+          googleAccessToken,
+          `/properties/${propertyId}:runReport`,
+          {
+            dateRanges: [
+              {
+                startDate: startDate || "7daysAgo",
+                endDate: endDate || "today",
+              },
+            ],
+            dimensions: [{ name: "pagePath" }, { name: "pageTitle" }],
+            metrics: [
+              { name: "screenPageViews" },
+              { name: "activeUsers" },
+            ],
+            limit: 10,
+            orderBys: [
+              { metric: { metricName: "screenPageViews" }, desc: true },
+            ],
+          }
+        );
+        break;
+
+      case "getDevices":
+        if (!propertyId) {
+          return new Response(
+            JSON.stringify({ error: "Property ID is required" }),
+            { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+
+        result = await fetchGoogleAnalytics(
+          googleAccessToken,
+          `/properties/${propertyId}:runReport`,
+          {
+            dateRanges: [
+              {
+                startDate: startDate || "7daysAgo",
+                endDate: endDate || "today",
+              },
+            ],
+            dimensions: [{ name: "deviceCategory" }],
+            metrics: [{ name: "sessions" }],
+          }
+        );
+        break;
+
+      default:
+        return new Response(
+          JSON.stringify({ error: "Invalid action" }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+    }
+
+    return new Response(JSON.stringify(result), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  } catch (error: unknown) {
+    const errorMessage = error instanceof Error ? error.message : "Unknown error";
+    console.error("Edge function error:", error);
+    return new Response(
+      JSON.stringify({ error: errorMessage }),
+      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  }
+});
