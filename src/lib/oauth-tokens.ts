@@ -17,13 +17,6 @@ const extractAndStoreTokens = () => {
     if (providerRefreshToken) {
       sessionStorage.setItem("google_provider_refresh_token", providerRefreshToken);
     }
-
-    // Убираем токены из адресной строки, чтобы Lovable/браузер не блокировали страницу
-    if (window.history && window.history.replaceState) {
-      window.history.replaceState(null, document.title, window.location.pathname + window.location.search);
-    } else {
-      window.location.hash = "";
-    }
   }
 };
 
@@ -94,4 +87,18 @@ export async function saveGoogleTokensIfNeeded(userId: string): Promise<boolean>
 
 export function hasStoredTokens(): boolean {
   return !!sessionStorage.getItem("google_provider_token");
+}
+
+let hashCleared = false;
+
+export function clearOAuthHash(): void {
+  if (hashCleared) return;
+  if (!window.location.hash) return;
+
+  if (window.history && window.history.replaceState) {
+    window.history.replaceState(null, document.title, window.location.pathname + window.location.search);
+  } else {
+    window.location.hash = "";
+  }
+  hashCleared = true;
 }

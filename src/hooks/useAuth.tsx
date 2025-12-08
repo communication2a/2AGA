@@ -1,7 +1,7 @@
 import { useState, useEffect, createContext, useContext, ReactNode } from "react";
 import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
-import { saveGoogleTokensIfNeeded, registerSupabaseClient } from "@/lib/oauth-tokens";
+import { saveGoogleTokensIfNeeded, registerSupabaseClient, clearOAuthHash } from "@/lib/oauth-tokens";
 
 // Register Supabase client for the token saver once, as early as this module loads
 registerSupabaseClient(supabase);
@@ -32,6 +32,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         // Try to save tokens when user signs in
         if (currentSession?.user) {
+          clearOAuthHash();
           // First try provider_token from session
           if (currentSession.provider_token) {
             console.log("[useAuth] Found provider_token in session, saving...");
@@ -71,6 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       // Try to save any stored tokens
       if (existingSession?.user) {
+        clearOAuthHash();
         saveGoogleTokensIfNeeded(existingSession.user.id);
       }
     });
