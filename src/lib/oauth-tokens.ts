@@ -17,6 +17,13 @@ const extractAndStoreTokens = () => {
     if (providerRefreshToken) {
       sessionStorage.setItem("google_provider_refresh_token", providerRefreshToken);
     }
+
+    // Убираем токены из адресной строки, чтобы Lovable/браузер не блокировали страницу
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState(null, document.title, window.location.pathname + window.location.search);
+    } else {
+      window.location.hash = "";
+    }
   }
 };
 
