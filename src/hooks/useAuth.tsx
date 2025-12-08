@@ -1,6 +1,7 @@
 import { useState, useEffect, createContext, useContext, ReactNode } from "react";
 import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { saveGoogleTokensIfNeeded } from "@/lib/oauth-tokens";
 
 interface AuthContextType {
   user: User | null;
@@ -19,20 +20,56 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     // Set up auth state listener
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, currentSession) => {
-        console.log("useAuth - Auth event:", event);
+      async (event, currentSession) => {
+        console.log("[useAuth] Auth event:", event, "Session:", !!currentSession);
         
         setSession(currentSession);
         setUser(currentSession?.user ?? null);
         setLoading(false);
+
+        // Try to save tokens when user signs in
+        if (currentSession?.user) {
+          // First try provider_token from session
+          if (currentSession.provider_token) {
+            console.log("[useAuth] Found provider_token in session, saving...");
+            const expiresAt = new Date(Date.now() + 3600 * 1000).toISOString();
+            
+            setTimeout(async () => {
+              const { error } = await supabase
+                .from("profiles")
+                .update({
+                  google_access_token: currentSession.provider_token,
+                  google_refresh_token: currentSession.provider_refresh_token || null,
+                  google_token_expires_at: expiresAt,
+                })
+                .eq("user_id", currentSession.user.id);
+              
+              if (error) {
+                console.error("[useAuth] Error saving session tokens:", error);
+              } else {
+                console.log("[useAuth] Session tokens saved successfully");
+              }
+            }, 0);
+          } else {
+            // Try stored tokens from hash
+            setTimeout(() => {
+              saveGoogleTokensIfNeeded(currentSession.user.id);
+            }, 0);
+          }
+        }
       }
     );
 
     // Check for existing session
-    supabase.auth.getSession().then(({ data: { session: existingSession } }) => {
+    supabase.auth.getSession().then(async ({ data: { session: existingSession } }) => {
       setSession(existingSession);
       setUser(existingSession?.user ?? null);
       setLoading(false);
+      
+      // Try to save any stored tokens
+      if (existingSession?.user) {
+        saveGoogleTokensIfNeeded(existingSession.user.id);
+      }
     });
 
     return () => subscription.unsubscribe();
