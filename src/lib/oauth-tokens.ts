@@ -1,5 +1,6 @@
-import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 // Extract tokens from hash IMMEDIATELY at module load
 const extractAndStoreTokens = () => {
@@ -19,6 +20,14 @@ const extractAndStoreTokens = () => {
   }
 };
 
+// The Supabase client is registered lazily so that this module can run
+// before Supabase processes the OAuth hash.
+let supabaseClient: SupabaseClient<Database> | null = null;
+
+export function registerSupabaseClient(client: SupabaseClient<Database>) {
+  supabaseClient = client;
+}
+
 // Run immediately when this module is imported
 extractAndStoreTokens();
 
@@ -36,9 +45,15 @@ export async function saveGoogleTokensIfNeeded(userId: string): Promise<boolean>
   console.log("[oauth-tokens] Saving Google tokens to database for user:", userId);
   
   try {
+    if (!supabaseClient) {
+      console.warn("[oauth-tokens] Supabase client not registered yet");
+      tokensSaved = false;
+      return false;
+    }
+
     const expiresAt = new Date(Date.now() + 3600 * 1000).toISOString();
     
-    const { data, error } = await supabase
+    const { data, error } = await supabaseClient
       .from("profiles")
       .update({
         google_access_token: storedAccessToken,

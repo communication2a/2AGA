@@ -1,7 +1,10 @@
 import { useState, useEffect, createContext, useContext, ReactNode } from "react";
 import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
-import { saveGoogleTokensIfNeeded } from "@/lib/oauth-tokens";
+import { saveGoogleTokensIfNeeded, registerSupabaseClient } from "@/lib/oauth-tokens";
+
+// Register Supabase client for the token saver once, as early as this module loads
+registerSupabaseClient(supabase);
 
 interface AuthContextType {
   user: User | null;
