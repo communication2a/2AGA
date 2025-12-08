@@ -10,46 +10,70 @@ const Auth = () => {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    // Handle OAuth callback - extract tokens from URL hash
+    // Handle OAuth callback - extract tokens from URL hash BEFORE Supabase processes it
     const handleOAuthCallback = async () => {
-      const hashParams = new URLSearchParams(window.location.hash.substring(1));
-      const accessToken = hashParams.get("provider_token");
-      const refreshToken = hashParams.get("provider_refresh_token");
+      const hash = window.location.hash;
+      if (!hash || hash.length < 2) return;
       
-      if (accessToken) {
-        console.log("Provider tokens found in URL, saving...");
-        // Wait for session to be established
-        const { data: { session } } = await supabase.auth.getSession();
+      const hashParams = new URLSearchParams(hash.substring(1));
+      const providerToken = hashParams.get("provider_token");
+      const providerRefreshToken = hashParams.get("provider_refresh_token");
+      
+      if (providerToken) {
+        console.log("Provider tokens found in URL hash!");
         
-        if (session?.user) {
-          await saveGoogleTokens(session.user.id, accessToken, refreshToken);
+        // Store tokens temporarily while waiting for session
+        sessionStorage.setItem("google_provider_token", providerToken);
+        if (providerRefreshToken) {
+          sessionStorage.setItem("google_provider_refresh_token", providerRefreshToken);
         }
       }
     };
 
+    // Extract tokens immediately on mount
+    handleOAuthCallback();
+
     // Check if already logged in
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-      console.log("Auth event:", event, "Session:", !!session);
+      console.log("Auth.tsx - Auth event:", event, "Session:", !!session);
       
-      if (event === "SIGNED_IN" && session) {
-        // Try to get provider token from session
-        if (session.provider_token) {
-          console.log("Provider token from session, saving...");
-          await saveGoogleTokens(
-            session.user.id,
-            session.provider_token,
-            session.provider_refresh_token || null
-          );
+      if (session) {
+        // Get stored provider tokens
+        const storedAccessToken = sessionStorage.getItem("google_provider_token");
+        const storedRefreshToken = sessionStorage.getItem("google_provider_refresh_token");
+        
+        // Use session tokens first, then stored tokens
+        const accessToken = session.provider_token || storedAccessToken;
+        const refreshToken = session.provider_refresh_token || storedRefreshToken;
+        
+        if (accessToken) {
+          console.log("Saving Google tokens...");
+          await saveGoogleTokens(session.user.id, accessToken, refreshToken);
+          
+          // Clear stored tokens
+          sessionStorage.removeItem("google_provider_token");
+          sessionStorage.removeItem("google_provider_refresh_token");
         }
+        
+        // Redirect to dashboard
         navigate("/");
       }
     });
 
-    // Check URL hash first
-    handleOAuthCallback();
-
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    // Check for existing session
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (session) {
+        // Check if we have stored tokens to save
+        const storedAccessToken = sessionStorage.getItem("google_provider_token");
+        const storedRefreshToken = sessionStorage.getItem("google_provider_refresh_token");
+        
+        if (storedAccessToken) {
+          console.log("Existing session with stored tokens, saving...");
+          await saveGoogleTokens(session.user.id, storedAccessToken, storedRefreshToken);
+          sessionStorage.removeItem("google_provider_token");
+          sessionStorage.removeItem("google_provider_refresh_token");
+        }
+        
         navigate("/");
       }
     });
@@ -60,7 +84,8 @@ const Auth = () => {
   const handleGoogleSignIn = async () => {
     setLoading(true);
     try {
-      const redirectUrl = `${window.location.origin}/`;
+      // Redirect back to /auth to handle the callback with tokens
+      const redirectUrl = `${window.location.origin}/auth`;
       
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
@@ -73,7 +98,6 @@ const Auth = () => {
           },
         },
       });
-
       if (error) {
         console.error("OAuth error:", error);
         toast.error("Ошибка авторизации: " + error.message);
