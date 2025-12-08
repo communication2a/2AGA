@@ -1,61 +1,78 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { BarChart3, Chrome } from "lucide-react";
 import { toast } from "sonner";
 
+// Extract tokens from hash IMMEDIATELY before any React/Supabase code runs
+const extractTokensFromHash = () => {
+  const hash = window.location.hash;
+  if (!hash || hash.length < 2) return null;
+  
+  const hashParams = new URLSearchParams(hash.substring(1));
+  const providerToken = hashParams.get("provider_token");
+  const providerRefreshToken = hashParams.get("provider_refresh_token");
+  
+  if (providerToken) {
+    console.log("Extracted provider tokens from URL hash");
+    return { providerToken, providerRefreshToken };
+  }
+  return null;
+};
+
+// Extract ONCE at module load time, before Supabase processes the hash
+const initialHashTokens = extractTokensFromHash();
+
 const Auth = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
+  const tokensSavedRef = useRef(false);
 
   useEffect(() => {
-    // Handle OAuth callback - extract tokens from URL hash BEFORE Supabase processes it
-    const handleOAuthCallback = async () => {
-      const hash = window.location.hash;
-      if (!hash || hash.length < 2) return;
+    // Store tokens from initial extraction
+    if (initialHashTokens && !sessionStorage.getItem("google_provider_token")) {
+      console.log("Storing initial hash tokens to sessionStorage");
+      sessionStorage.setItem("google_provider_token", initialHashTokens.providerToken);
+      if (initialHashTokens.providerRefreshToken) {
+        sessionStorage.setItem("google_provider_refresh_token", initialHashTokens.providerRefreshToken);
+      }
+    }
+
+    const saveTokensIfNeeded = async (userId: string) => {
+      if (tokensSavedRef.current) return;
       
-      const hashParams = new URLSearchParams(hash.substring(1));
-      const providerToken = hashParams.get("provider_token");
-      const providerRefreshToken = hashParams.get("provider_refresh_token");
+      const storedAccessToken = sessionStorage.getItem("google_provider_token");
+      const storedRefreshToken = sessionStorage.getItem("google_provider_refresh_token");
       
-      if (providerToken) {
-        console.log("Provider tokens found in URL hash!");
-        
-        // Store tokens temporarily while waiting for session
-        sessionStorage.setItem("google_provider_token", providerToken);
-        if (providerRefreshToken) {
-          sessionStorage.setItem("google_provider_refresh_token", providerRefreshToken);
-        }
+      if (storedAccessToken) {
+        tokensSavedRef.current = true;
+        console.log("Saving Google tokens to database...");
+        await saveGoogleTokens(userId, storedAccessToken, storedRefreshToken);
+        sessionStorage.removeItem("google_provider_token");
+        sessionStorage.removeItem("google_provider_refresh_token");
       }
     };
 
-    // Extract tokens immediately on mount
-    handleOAuthCallback();
-
-    // Check if already logged in
+    // Auth state listener
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       console.log("Auth.tsx - Auth event:", event, "Session:", !!session);
       
       if (session) {
-        // Get stored provider tokens
-        const storedAccessToken = sessionStorage.getItem("google_provider_token");
-        const storedRefreshToken = sessionStorage.getItem("google_provider_refresh_token");
-        
-        // Use session tokens first, then stored tokens
-        const accessToken = session.provider_token || storedAccessToken;
-        const refreshToken = session.provider_refresh_token || storedRefreshToken;
-        
-        if (accessToken) {
-          console.log("Saving Google tokens...");
-          await saveGoogleTokens(session.user.id, accessToken, refreshToken);
-          
-          // Clear stored tokens
-          sessionStorage.removeItem("google_provider_token");
-          sessionStorage.removeItem("google_provider_refresh_token");
+        // Try session provider_token first
+        if (session.provider_token && !tokensSavedRef.current) {
+          tokensSavedRef.current = true;
+          console.log("Saving provider_token from session...");
+          await saveGoogleTokens(
+            session.user.id, 
+            session.provider_token, 
+            session.provider_refresh_token || null
+          );
+        } else {
+          // Try stored tokens
+          await saveTokensIfNeeded(session.user.id);
         }
         
-        // Redirect to dashboard
         navigate("/");
       }
     });
@@ -63,17 +80,7 @@ const Auth = () => {
     // Check for existing session
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (session) {
-        // Check if we have stored tokens to save
-        const storedAccessToken = sessionStorage.getItem("google_provider_token");
-        const storedRefreshToken = sessionStorage.getItem("google_provider_refresh_token");
-        
-        if (storedAccessToken) {
-          console.log("Existing session with stored tokens, saving...");
-          await saveGoogleTokens(session.user.id, storedAccessToken, storedRefreshToken);
-          sessionStorage.removeItem("google_provider_token");
-          sessionStorage.removeItem("google_provider_refresh_token");
-        }
-        
+        await saveTokensIfNeeded(session.user.id);
         navigate("/");
       }
     });
@@ -84,7 +91,6 @@ const Auth = () => {
   const handleGoogleSignIn = async () => {
     setLoading(true);
     try {
-      // Redirect back to /auth to handle the callback with tokens
       const redirectUrl = `${window.location.origin}/auth`;
       
       const { error } = await supabase.auth.signInWithOAuth({
@@ -98,6 +104,7 @@ const Auth = () => {
           },
         },
       });
+      
       if (error) {
         console.error("OAuth error:", error);
         toast.error("Ошибка авторизации: " + error.message);
@@ -181,24 +188,28 @@ async function saveGoogleTokens(
   try {
     const expiresAt = new Date(Date.now() + 3600 * 1000).toISOString();
     
-    const { error } = await supabase
+    console.log("Attempting to save tokens for user:", userId);
+    
+    const { data, error } = await supabase
       .from("profiles")
       .update({
         google_access_token: accessToken,
         google_refresh_token: refreshToken,
         google_token_expires_at: expiresAt,
       })
-      .eq("user_id", userId);
+      .eq("user_id", userId)
+      .select();
 
     if (error) {
       console.error("Error saving Google tokens:", error);
-      toast.error("Ошибка сохранения токенов");
+      toast.error("Ошибка сохранения токенов: " + error.message);
     } else {
-      console.log("Google tokens saved successfully");
-      toast.success("Токены Google сохранены");
+      console.log("Google tokens saved successfully:", data);
+      toast.success("Подключено к Google Analytics");
     }
   } catch (err) {
     console.error("Failed to save Google tokens:", err);
+    toast.error("Не удалось сохранить токены");
   }
 }
 
