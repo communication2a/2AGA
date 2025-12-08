@@ -16,7 +16,7 @@ import { toast } from "sonner";
 
 const Index = () => {
   const navigate = useNavigate();
-  const { user, loading: authLoading, signOut } = useAuth();
+  const { user, signOut } = useAuth();
   const { loading: analyticsLoading, accounts, data, fetchAccounts, fetchAnalyticsData } = useGoogleAnalytics();
   
   const [selectedSite, setSelectedSite] = useState("");
@@ -24,13 +24,6 @@ const Index = () => {
   const [initialized, setInitialized] = useState(false);
 
   // Note: OAuth tokens are now handled by useAuth hook
-
-  // Redirect to auth if not logged in
-  useEffect(() => {
-    if (!authLoading && !user) {
-      navigate("/auth");
-    }
-  }, [user, authLoading, navigate]);
 
   // Fetch accounts on mount (after tokens are saved)
   useEffect(() => {
@@ -68,14 +61,6 @@ const Index = () => {
   const handleSiteChange = (siteId: string) => {
     setSelectedSite(siteId);
   };
-
-  if (authLoading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="animate-pulse text-primary">Загрузка...</div>
-      </div>
-    );
-  }
 
   if (!user) {
     return null;
