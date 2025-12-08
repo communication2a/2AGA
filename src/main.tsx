@@ -1,3 +1,6 @@
+// Extract OAuth tokens from hash BEFORE anything else runs
+import "@/lib/oauth-tokens";
+
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
