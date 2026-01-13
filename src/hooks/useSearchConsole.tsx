@@ -61,7 +61,7 @@ export function useSearchConsole() {
       throw new Error("Non autorise");
     }
 
-    const response = await supabase.functions.invoke("google-analytics", {
+    const response = await supabase.functions.invoke("google-search-console", {
       body: {
         action,
         accessToken,
@@ -81,7 +81,7 @@ export function useSearchConsole() {
   const fetchSites = useCallback(async () => {
     setLoading(true);
     try {
-      const result = await callSearchConsoleApi("listSearchConsoleSites");
+      const result = await callSearchConsoleApi("listSites");
       const siteList = result.siteEntry || [];
       setSites(siteList);
       return siteList;
