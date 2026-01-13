@@ -28,8 +28,8 @@ export function VisitorsChart({ data, loading }: VisitorsChartProps) {
   return (
     <div className="card-glass p-6 opacity-0 animate-slide-up" style={{ animationDelay: "400ms" }}>
       <div className="mb-6">
-        <h3 className="text-lg font-semibold text-foreground">Посещаемость</h3>
-        <p className="text-sm text-muted-foreground">Статистика за выбранный период</p>
+        <h3 className="text-lg font-semibold text-foreground">Trafic</h3>
+        <p className="text-sm text-muted-foreground">Statistiques pour la periode selectionnee</p>
       </div>
       
       <div className="h-[300px] w-full">
@@ -73,7 +73,7 @@ export function VisitorsChart({ data, loading }: VisitorsChartProps) {
               stroke="hsl(262, 83%, 58%)"
               strokeWidth={2}
               fill="url(#pageViewsGradient)"
-              name="Просмотры"
+              name="Pages vues"
             />
             <Area
               type="monotone"
@@ -81,7 +81,7 @@ export function VisitorsChart({ data, loading }: VisitorsChartProps) {
               stroke="hsl(186, 100%, 50%)"
               strokeWidth={2}
               fill="url(#visitorsGradient)"
-              name="Посетители"
+              name="Visiteurs"
             />
           </AreaChart>
         </ResponsiveContainer>
@@ -90,11 +90,11 @@ export function VisitorsChart({ data, loading }: VisitorsChartProps) {
       <div className="flex items-center gap-6 mt-4">
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 rounded-full bg-primary" />
-          <span className="text-sm text-muted-foreground">Посетители</span>
+          <span className="text-sm text-muted-foreground">Visiteurs</span>
         </div>
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 rounded-full bg-accent" />
-          <span className="text-sm text-muted-foreground">Просмотры</span>
+          <span className="text-sm text-muted-foreground">Pages vues</span>
         </div>
       </div>
     </div>

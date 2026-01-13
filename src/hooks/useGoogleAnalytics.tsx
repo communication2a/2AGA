@@ -71,12 +71,12 @@ export function useGoogleAnalytics() {
     const { accessToken, refreshToken } = await getTokensFromDb();
     
     if (!accessToken && !refreshToken) {
-      throw new Error("Нет доступа к Google Analytics. Пожалуйста, войдите снова.");
+      throw new Error("Pas d'acces a Google Analytics. Veuillez vous reconnecter.");
     }
 
     const { data: sessionData } = await supabase.auth.getSession();
     if (!sessionData.session) {
-      throw new Error("Не авторизован");
+      throw new Error("Non autorise");
     }
 
     const response = await supabase.functions.invoke("google-analytics", {
@@ -104,9 +104,9 @@ export function useGoogleAnalytics() {
       setAccounts(accountsList);
       return accountsList;
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "Неизвестная ошибка";
+      const message = error instanceof Error ? error.message : "Erreur inconnue";
       console.error("Error fetching accounts:", error);
-      toast.error("Ошибка загрузки аккаунтов: " + message);
+      toast.error("Erreur de chargement des comptes : " + message);
       return [];
     } finally {
       setLoading(false);
@@ -210,9 +210,9 @@ export function useGoogleAnalytics() {
       setData(analyticsData);
       return analyticsData;
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "Неизвестная ошибка";
+      const message = error instanceof Error ? error.message : "Erreur inconnue";
       console.error("Error fetching analytics:", error);
-      toast.error("Ошибка загрузки данных: " + message);
+      toast.error("Erreur de chargement des donnees : " + message);
       return null;
     } finally {
       setLoading(false);
@@ -235,7 +235,7 @@ function formatDate(dateStr: string): string {
     const month = dateStr.slice(4, 6);
     const day = dateStr.slice(6, 8);
     const date = new Date(`${year}-${month}-${day}`);
-    return date.toLocaleDateString("en-US", { weekday: "short" });
+    return date.toLocaleDateString("fr-FR", { weekday: "short" });
   }
   return dateStr;
 }

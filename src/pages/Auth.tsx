@@ -52,11 +52,11 @@ const Auth = () => {
       
       if (error) {
         console.error("[Auth] OAuth error:", error);
-        toast.error("Ошибка авторизации: " + error.message);
+        toast.error("Erreur d'authentification : " + error.message);
       }
     } catch (error) {
       console.error("[Auth] Sign in error:", error);
-      toast.error("Произошла ошибка при входе");
+      toast.error("Une erreur est survenue lors de la connexion");
     } finally {
       setLoading(false);
     }
@@ -84,10 +84,10 @@ const Auth = () => {
             <BarChart3 className="h-8 w-8 text-primary" />
           </div>
           <h1 className="text-2xl font-bold text-foreground mb-2">
-            Analytics <span className="gradient-text">Dashboard</span>
+            Tableau de bord <span className="gradient-text">Analytics</span>
           </h1>
           <p className="text-muted-foreground">
-            Войдите через Google для доступа к вашим данным Analytics
+            Connectez-vous avec Google pour acceder a vos donnees Analytics
           </p>
         </div>
 
@@ -97,26 +97,26 @@ const Auth = () => {
           className="w-full h-12 bg-secondary hover:bg-secondary/80 text-foreground border border-border gap-3"
         >
           <Chrome className="h-5 w-5" />
-          {loading ? "Подключение..." : "Войти через Google"}
+          {loading ? "Connexion..." : "Se connecter avec Google"}
         </Button>
 
         <div className="mt-6 p-4 rounded-lg bg-muted/30 border border-border/50">
           <p className="text-xs text-muted-foreground text-center">
-            При входе запрашивается доступ к Google Analytics (только чтение).
-            Ваши данные защищены и хранятся безопасно.
+            L'acces a Google Analytics est demande (lecture seule).
+            Vos donnees sont protegees et conservees en securite.
           </p>
         </div>
 
         <div className="mt-6 text-center">
           <p className="text-xs text-muted-foreground">
-            Нужна помощь?{" "}
+            Besoin d'aide ?{" "}
             <a 
               href="https://support.google.com/analytics" 
               target="_blank" 
               rel="noopener noreferrer"
               className="text-primary hover:underline"
             >
-              Документация Google Analytics
+              Documentation Google Analytics
             </a>
           </p>
         </div>

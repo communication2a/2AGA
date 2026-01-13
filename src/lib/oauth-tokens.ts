@@ -69,17 +69,17 @@ export async function saveGoogleTokensIfNeeded(userId: string): Promise<boolean>
 
     if (error) {
       console.error("[oauth-tokens] Error saving tokens:", error);
-      toast.error("Ошибка сохранения токенов: " + error.message);
+      toast.error("Erreur d'enregistrement des jetons : " + error.message);
       tokensSaved = false;
       return false;
     }
     
     console.log("[oauth-tokens] Tokens saved successfully:", data);
-    toast.success("Подключено к Google Analytics");
+    toast.success("Connecte a Google Analytics");
     return true;
   } catch (err) {
     console.error("[oauth-tokens] Failed to save tokens:", err);
-    toast.error("Не удалось сохранить токены");
+    toast.error("Impossible d'enregistrer les jetons");
     tokensSaved = false;
     return false;
   }

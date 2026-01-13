@@ -77,25 +77,25 @@ const Index = () => {
 
   const metrics = data ? [
     {
-      title: "Посетители",
+      title: "Visiteurs",
       value: formatNumber(data.visitors),
       change: 0, // Would need comparison data
       icon: <Users className="h-5 w-5" />,
     },
     {
-      title: "Просмотры",
+      title: "Pages vues",
       value: formatNumber(data.pageViews),
       change: 0,
       icon: <Eye className="h-5 w-5" />,
     },
     {
-      title: "Средняя сессия",
+      title: "Duree moyenne",
       value: formatDuration(data.avgSessionDuration),
       change: 0,
       icon: <Clock className="h-5 w-5" />,
     },
     {
-      title: "Отказы",
+      title: "Taux de rebond",
       value: `${data.bounceRate}%`,
       change: 0,
       icon: <MousePointerClick className="h-5 w-5" />,
@@ -140,7 +140,7 @@ const Index = () => {
             className="text-muted-foreground hover:text-foreground"
           >
             <LogOut className="h-4 w-4 mr-2" />
-            Выйти
+            Se deconnecter
           </Button>
         </div>
 
@@ -186,7 +186,7 @@ const Index = () => {
 
         {/* Footer */}
         <footer className="mt-12 pt-8 border-t border-border text-center text-sm text-muted-foreground opacity-0 animate-fade-in" style={{ animationDelay: "800ms" }}>
-          <p>Данные из Google Analytics 4 • Обновлено только что</p>
+          <p>Donnees de Google Analytics 4 • Mis a jour a l'instant</p>
         </footer>
       </div>
     </div>
@@ -194,13 +194,13 @@ const Index = () => {
 };
 
 function formatNumber(num: number): string {
-  return new Intl.NumberFormat("ru-RU", { notation: "compact" }).format(num);
+  return new Intl.NumberFormat("fr-FR", { notation: "compact" }).format(num);
 }
 
 function formatDuration(seconds: number): string {
   const mins = Math.floor(seconds / 60);
   const secs = Math.floor(seconds % 60);
-  return `${mins}м ${secs}с`;
+  return `${mins} min ${secs} s`;
 }
 
 function getDateRange(range: string): { start: string; end: string } {

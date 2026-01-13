@@ -38,7 +38,7 @@ export function MetricCard({ title, value, change, icon, className, delay = 0 }:
           <div className={cn("flex items-center gap-1 text-sm font-medium", getTrendColor())}>
             {getTrendIcon()}
             <span>{Math.abs(change)}%</span>
-            <span className="text-muted-foreground font-normal">vs last week</span>
+            <span className="text-muted-foreground font-normal">vs semaine derniere</span>
           </div>
         </div>
         <div className="p-3 rounded-lg bg-primary/10 text-primary">

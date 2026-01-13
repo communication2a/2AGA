@@ -47,8 +47,8 @@ export function TrafficSources({ data, loading }: TrafficSourcesProps) {
   return (
     <div className="card-glass p-6 opacity-0 animate-slide-up" style={{ animationDelay: "500ms" }}>
       <div className="mb-6">
-        <h3 className="text-lg font-semibold text-foreground">Источники трафика</h3>
-        <p className="text-sm text-muted-foreground">Откуда приходят посетители</p>
+        <h3 className="text-lg font-semibold text-foreground">Sources de trafic</h3>
+        <p className="text-sm text-muted-foreground">Origine des visiteurs</p>
       </div>
 
       <div className="flex items-center gap-8">

@@ -30,10 +30,10 @@ export function DashboardHeader({
     <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between pb-8 border-b border-border">
       <div className="opacity-0 animate-fade-in">
         <h1 className="text-3xl font-bold text-foreground">
-          Analytics <span className="gradient-text">Dashboard</span>
+          Tableau de bord <span className="gradient-text">Analytics</span>
         </h1>
         <p className="text-muted-foreground mt-1">
-          Мониторинг посещаемости ваших сайтов
+          Suivi du trafic de vos sites
         </p>
       </div>
 

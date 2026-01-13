@@ -25,7 +25,7 @@ export function SiteSelector({ value, onValueChange, sites = [], loading }: Site
     return (
       <div className="flex items-center gap-2 px-3 py-2 bg-secondary border border-border rounded-md w-[280px]">
         <Loader2 className="h-4 w-4 animate-spin text-primary" />
-        <span className="text-sm text-muted-foreground">Загрузка сайтов...</span>
+        <span className="text-sm text-muted-foreground">Chargement des sites...</span>
       </div>
     );
   }
@@ -34,7 +34,7 @@ export function SiteSelector({ value, onValueChange, sites = [], loading }: Site
     return (
       <div className="flex items-center gap-2 px-3 py-2 bg-secondary border border-border rounded-md w-[280px]">
         <Globe className="h-4 w-4 text-muted-foreground" />
-        <span className="text-sm text-muted-foreground">Нет доступных сайтов</span>
+        <span className="text-sm text-muted-foreground">Aucun site disponible</span>
       </div>
     );
   }
@@ -44,7 +44,7 @@ export function SiteSelector({ value, onValueChange, sites = [], loading }: Site
       <SelectTrigger className="w-[280px] bg-secondary border-border">
         <div className="flex items-center gap-2">
           <Globe className="h-4 w-4 text-primary" />
-          <SelectValue placeholder="Выберите сайт" />
+          <SelectValue placeholder="Selectionner un site" />
         </div>
       </SelectTrigger>
       <SelectContent className="bg-card border-border">

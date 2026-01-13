@@ -27,7 +27,7 @@ const deviceColors: Record<string, string> = {
 
 export function DeviceBreakdown({ data, loading }: DeviceBreakdownProps) {
   const formatNumber = (num: number) => {
-    return new Intl.NumberFormat('ru-RU', { notation: 'compact' }).format(num);
+    return new Intl.NumberFormat('fr-FR', { notation: 'compact' }).format(num);
   };
 
   if (loading || !data) {
@@ -52,13 +52,13 @@ export function DeviceBreakdown({ data, loading }: DeviceBreakdownProps) {
   return (
     <div className="card-glass p-6 opacity-0 animate-slide-up" style={{ animationDelay: "700ms" }}>
       <div className="mb-6">
-        <h3 className="text-lg font-semibold text-foreground">Устройства</h3>
-        <p className="text-sm text-muted-foreground">Сессии по типу устройства</p>
+        <h3 className="text-lg font-semibold text-foreground">Appareils</h3>
+        <p className="text-sm text-muted-foreground">Sessions par type d'appareil</p>
       </div>
 
       <div className="space-y-4">
         {data.length === 0 ? (
-          <p className="py-8 text-center text-muted-foreground">Нет данных</p>
+          <p className="py-8 text-center text-muted-foreground">Aucune donnee</p>
         ) : (
           data.map((device, index) => {
             const deviceKey = device.name.toLowerCase();
@@ -77,7 +77,7 @@ export function DeviceBreakdown({ data, loading }: DeviceBreakdownProps) {
                         {device.name}
                       </span>
                       <p className="text-xs text-muted-foreground">
-                        {formatNumber(device.sessions)} сессий
+                        {formatNumber(device.sessions)} sessions
                       </p>
                     </div>
                   </div>

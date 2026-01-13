@@ -15,7 +15,7 @@ interface TopPagesProps {
 
 export function TopPages({ data, loading }: TopPagesProps) {
   const formatNumber = (num: number) => {
-    return new Intl.NumberFormat('ru-RU', { notation: 'compact' }).format(num);
+    return new Intl.NumberFormat('fr-FR', { notation: 'compact' }).format(num);
   };
 
   if (loading || !data) {
@@ -37,19 +37,19 @@ export function TopPages({ data, loading }: TopPagesProps) {
   return (
     <div className="card-glass p-6 opacity-0 animate-slide-up" style={{ animationDelay: "600ms" }}>
       <div className="mb-6">
-        <h3 className="text-lg font-semibold text-foreground">Топ страницы</h3>
-        <p className="text-sm text-muted-foreground">Самые посещаемые страницы</p>
+        <h3 className="text-lg font-semibold text-foreground">Top pages</h3>
+        <p className="text-sm text-muted-foreground">Pages les plus visitees</p>
       </div>
 
       <div className="space-y-1">
         <div className="grid grid-cols-12 gap-4 pb-3 border-b border-border text-xs font-medium text-muted-foreground uppercase tracking-wider">
-          <div className="col-span-6">Страница</div>
-          <div className="col-span-3 text-right">Просмотры</div>
-          <div className="col-span-3 text-right">Уникальные</div>
+          <div className="col-span-6">Page</div>
+          <div className="col-span-3 text-right">Pages vues</div>
+          <div className="col-span-3 text-right">Uniques</div>
         </div>
 
         {data.length === 0 ? (
-          <p className="py-8 text-center text-muted-foreground">Нет данных</p>
+          <p className="py-8 text-center text-muted-foreground">Aucune donnee</p>
         ) : (
           data.map((page) => (
             <div 

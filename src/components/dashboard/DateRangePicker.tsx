@@ -8,11 +8,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 const ranges = [
-  { label: "Today", value: "today" },
-  { label: "Last 7 days", value: "7d" },
-  { label: "Last 30 days", value: "30d" },
-  { label: "Last 90 days", value: "90d" },
-  { label: "This year", value: "year" },
+  { label: "Aujourd'hui", value: "today" },
+  { label: "7 derniers jours", value: "7d" },
+  { label: "30 derniers jours", value: "30d" },
+  { label: "90 derniers jours", value: "90d" },
+  { label: "Cette annee", value: "year" },
 ];
 
 interface DateRangePickerProps {
@@ -21,7 +21,7 @@ interface DateRangePickerProps {
 }
 
 export function DateRangePicker({ value, onValueChange }: DateRangePickerProps) {
-  const currentRange = ranges.find(r => r.value === value)?.label || "Last 7 days";
+  const currentRange = ranges.find(r => r.value === value)?.label || "7 derniers jours";
 
   return (
     <DropdownMenu>
