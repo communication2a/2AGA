@@ -74,6 +74,29 @@ async function listAccounts(accessToken: string) {
   return response.json();
 }
 
+async function fetchSearchConsole(accessToken: string, endpoint: string, body?: object) {
+  const response = await fetch(endpoint, {
+    method: body ? "POST" : "GET",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+
+  if (!response.ok) {
+    const error = await response.text();
+    console.error("Search Console API error:", error);
+    throw new Error(`Search Console API error: ${response.status}`);
+  }
+
+  return response.json();
+}
+
+async function listSearchConsoleSites(accessToken: string) {
+  return fetchSearchConsole(accessToken, "https://searchconsole.googleapis.com/webmasters/v3/sites");
+}
+
 serve(async (req) => {
   // Handle CORS preflight
   if (req.method === "OPTIONS") {
@@ -106,7 +129,7 @@ serve(async (req) => {
       );
     }
 
-    const { action, propertyId, startDate, endDate, accessToken, refreshToken } = await req.json();
+    const { action, propertyId, siteUrl, startDate, endDate, accessToken, refreshToken } = await req.json();
 
     console.log(`Processing action: ${action} for user: ${user.id}`);
 
@@ -129,6 +152,9 @@ serve(async (req) => {
     switch (action) {
       case "listAccounts":
         result = await listAccounts(googleAccessToken);
+        break;
+      case "listSearchConsoleSites":
+        result = await listSearchConsoleSites(googleAccessToken);
         break;
 
       case "getReport":
@@ -236,6 +262,44 @@ serve(async (req) => {
             ],
             dimensions: [{ name: "deviceCategory" }],
             metrics: [{ name: "sessions" }],
+          }
+        );
+        break;
+      case "getSearchAnalytics":
+        if (!siteUrl) {
+          return new Response(
+            JSON.stringify({ error: "Site URL is required" }),
+            { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+
+        result = await fetchSearchConsole(
+          googleAccessToken,
+          `https://searchconsole.googleapis.com/webmasters/v3/sites/${encodeURIComponent(siteUrl)}/searchAnalytics/query`,
+          {
+            startDate: startDate || "7daysAgo",
+            endDate: endDate || "today",
+            dimensions: ["query"],
+            rowLimit: 10,
+          }
+        );
+        break;
+      case "getSearchSummary":
+        if (!siteUrl) {
+          return new Response(
+            JSON.stringify({ error: "Site URL is required" }),
+            { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+
+        result = await fetchSearchConsole(
+          googleAccessToken,
+          `https://searchconsole.googleapis.com/webmasters/v3/sites/${encodeURIComponent(siteUrl)}/searchAnalytics/query`,
+          {
+            startDate: startDate || "7daysAgo",
+            endDate: endDate || "today",
+            dimensions: [],
+            rowLimit: 1,
           }
         );
         break;

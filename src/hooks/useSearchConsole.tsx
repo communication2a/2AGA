@@ -1,0 +1,159 @@
+import { useState, useCallback } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+
+interface SearchConsoleSite {
+  siteUrl: string;
+  permissionLevel: string;
+}
+
+interface SearchConsoleData {
+  clicks: number;
+  impressions: number;
+  ctr: number;
+  position: number;
+  topQueries: Array<{
+    query: string;
+    clicks: number;
+    impressions: number;
+    ctr: number;
+    position: number;
+  }>;
+}
+
+export function useSearchConsole() {
+  const [loading, setLoading] = useState(false);
+  const [sites, setSites] = useState<SearchConsoleSite[]>([]);
+  const [data, setData] = useState<SearchConsoleData | null>(null);
+
+  const getTokensFromDb = async () => {
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (!sessionData.session?.user) {
+      return { accessToken: null, refreshToken: null };
+    }
+
+    const { data: profile, error } = await supabase
+      .from("profiles")
+      .select("google_access_token, google_refresh_token")
+      .eq("user_id", sessionData.session.user.id)
+      .maybeSingle();
+
+    if (error || !profile) {
+      console.error("Error fetching tokens:", error);
+      return { accessToken: null, refreshToken: null };
+    }
+
+    return {
+      accessToken: profile.google_access_token,
+      refreshToken: profile.google_refresh_token,
+    };
+  };
+
+  const callSearchConsoleApi = async (action: string, params: object = {}) => {
+    const { accessToken, refreshToken } = await getTokensFromDb();
+
+    if (!accessToken && !refreshToken) {
+      throw new Error("Pas d'acces a Search Console. Veuillez vous reconnecter.");
+    }
+
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (!sessionData.session) {
+      throw new Error("Non autorise");
+    }
+
+    const response = await supabase.functions.invoke("google-analytics", {
+      body: {
+        action,
+        accessToken,
+        refreshToken,
+        userId: sessionData.session.user.id,
+        ...params,
+      },
+    });
+
+    if (response.error) {
+      throw new Error(response.error.message);
+    }
+
+    return response.data;
+  };
+
+  const fetchSites = useCallback(async () => {
+    setLoading(true);
+    try {
+      const result = await callSearchConsoleApi("listSearchConsoleSites");
+      const siteList = result.siteEntry || [];
+      setSites(siteList);
+      return siteList;
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "Erreur inconnue";
+      console.error("Error fetching search console sites:", error);
+      toast.error("Erreur de chargement des sites : " + message);
+      return [];
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const fetchSearchAnalytics = useCallback(async (
+    siteUrl: string,
+    startDate: string,
+    endDate: string
+  ) => {
+    setLoading(true);
+    try {
+      const [summaryResult, queriesResult] = await Promise.all([
+        callSearchConsoleApi("getSearchSummary", { siteUrl, startDate, endDate }),
+        callSearchConsoleApi("getSearchAnalytics", { siteUrl, startDate, endDate }),
+      ]);
+
+      const summaryRow = (summaryResult.rows || [])[0] || {};
+      const totalClicks = Number(summaryRow.clicks || 0);
+      const totalImpressions = Number(summaryRow.impressions || 0);
+      const averagePosition = Number(summaryRow.position || 0);
+      const totalCtr = Number(summaryRow.ctr || 0);
+
+      const rows = queriesResult.rows || [];
+      const topQueries = rows.slice(0, 5).map((row: any) => {
+        const clicks = Number(row.clicks || 0);
+        const impressions = Number(row.impressions || 0);
+        const ctr = Number(row.ctr || 0);
+        const position = Number(row.position || 0);
+
+        return {
+          query: row.keys?.[0] || "-",
+          clicks,
+          impressions,
+          ctr,
+          position,
+        };
+      });
+
+      const analyticsData: SearchConsoleData = {
+        clicks: totalClicks,
+        impressions: totalImpressions,
+        ctr: totalCtr ? Math.round(totalCtr * 1000) / 10 : 0,
+        position: averagePosition ? Math.round(averagePosition * 10) / 10 : 0,
+        topQueries,
+      };
+
+      setData(analyticsData);
+      return analyticsData;
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "Erreur inconnue";
+      console.error("Error fetching search analytics:", error);
+      toast.error("Erreur de chargement des donnees : " + message);
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  return {
+    loading,
+    sites,
+    data,
+    fetchSites,
+    fetchSearchAnalytics,
+  };
+}

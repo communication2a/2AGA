@@ -3,25 +3,28 @@ import { useNavigate } from "react-router-dom";
 import { Users, Eye, Clock, MousePointerClick, LogOut } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useGoogleAnalytics } from "@/hooks/useGoogleAnalytics";
+import { useSearchConsole } from "@/hooks/useSearchConsole";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { VisitorsChart } from "@/components/dashboard/VisitorsChart";
 import { TrafficSources } from "@/components/dashboard/TrafficSources";
 import { TopPages } from "@/components/dashboard/TopPages";
 import { DeviceBreakdown } from "@/components/dashboard/DeviceBreakdown";
+import { SearchConsolePanel } from "@/components/dashboard/SearchConsolePanel";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
 
 const Index = () => {
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
   const { loading: analyticsLoading, accounts, data, fetchAccounts, fetchAnalyticsData } = useGoogleAnalytics();
+  const { loading: searchLoading, sites: searchSites, data: searchData, fetchSites, fetchSearchAnalytics } = useSearchConsole();
   
   const [selectedSite, setSelectedSite] = useState("");
+  const [selectedSearchSite, setSelectedSearchSite] = useState("");
   const [dateRange, setDateRange] = useState("7d");
   const [initialized, setInitialized] = useState(false);
+  const [searchInitialized, setSearchInitialized] = useState(false);
 
   // Note: OAuth tokens are now handled by useAuth hook
 
@@ -45,6 +48,21 @@ const Index = () => {
     initializeAnalytics();
   }, [user, initialized, fetchAccounts]);
 
+  useEffect(() => {
+    const initializeSearchConsole = async () => {
+      if (user && !searchInitialized) {
+        await new Promise(resolve => setTimeout(resolve, 500));
+        setSearchInitialized(true);
+        const sitesList = await fetchSites();
+        if (sitesList.length > 0) {
+          setSelectedSearchSite(sitesList[0].siteUrl);
+        }
+      }
+    };
+
+    initializeSearchConsole();
+  }, [user, searchInitialized, fetchSites]);
+
   // Fetch data when site changes
   useEffect(() => {
     if (selectedSite) {
@@ -53,6 +71,13 @@ const Index = () => {
     }
   }, [selectedSite, dateRange, fetchAnalyticsData]);
 
+  useEffect(() => {
+    if (selectedSearchSite) {
+      const dates = getDateRangeIso(dateRange);
+      fetchSearchAnalytics(selectedSearchSite, dates.start, dates.end);
+    }
+  }, [selectedSearchSite, dateRange, fetchSearchAnalytics]);
+
   const handleSignOut = async () => {
     await signOut();
     navigate("/auth");
@@ -60,6 +85,10 @@ const Index = () => {
 
   const handleSiteChange = (siteId: string) => {
     setSelectedSite(siteId);
+  };
+
+  const handleSearchSiteChange = (siteUrl: string) => {
+    setSelectedSearchSite(siteUrl);
   };
 
   if (!user) {
@@ -184,6 +213,14 @@ const Index = () => {
           <DeviceBreakdown data={data?.devices} loading={analyticsLoading} />
         </div>
 
+        <SearchConsolePanel
+          loading={searchLoading}
+          sites={searchSites}
+          selectedSite={selectedSearchSite}
+          onSiteChange={handleSearchSiteChange}
+          data={searchData}
+        />
+
         {/* Footer */}
         <footer className="mt-12 pt-8 border-t border-border text-center text-sm text-muted-foreground opacity-0 animate-fade-in" style={{ animationDelay: "800ms" }}>
           <p>Donnees de Google Analytics 4 • Mis a jour a l'instant</p>
@@ -218,6 +255,28 @@ function getDateRange(range: string): { start: string; end: string } {
     default:
       return { start: "7daysAgo", end: "today" };
   }
+}
+
+function getDateRangeIso(range: string): { start: string; end: string } {
+  const end = new Date();
+  const start = new Date(end);
+  const daysMap: Record<string, number> = {
+    today: 0,
+    "7d": 6,
+    "30d": 29,
+    "90d": 89,
+    year: 364,
+  };
+  const days = daysMap[range] ?? 6;
+  start.setDate(end.getDate() - days);
+  return { start: formatIsoDate(start), end: formatIsoDate(end) };
+}
+
+function formatIsoDate(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
 }
 
 export default Index;

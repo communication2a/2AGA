@@ -42,7 +42,7 @@ const Auth = () => {
         provider: "google",
         options: {
           redirectTo: redirectUrl,
-          scopes: "https://www.googleapis.com/auth/analytics.readonly",
+          scopes: "https://www.googleapis.com/auth/analytics.readonly https://www.googleapis.com/auth/webmasters.readonly",
           queryParams: {
             access_type: "offline",
             prompt: "consent",
@@ -87,7 +87,7 @@ const Auth = () => {
             Tableau de bord <span className="gradient-text">Analytics</span>
           </h1>
           <p className="text-muted-foreground">
-            Connectez-vous avec Google pour acceder a vos donnees Analytics
+            Connectez-vous avec Google pour acceder a vos donnees Analytics et Search Console
           </p>
         </div>
 
@@ -102,7 +102,7 @@ const Auth = () => {
 
         <div className="mt-6 p-4 rounded-lg bg-muted/30 border border-border/50">
           <p className="text-xs text-muted-foreground text-center">
-            L'acces a Google Analytics est demande (lecture seule).
+            L'acces a Google Analytics et Search Console est demande (lecture seule).
             Vos donnees sont protegees et conservees en securite.
           </p>
         </div>
