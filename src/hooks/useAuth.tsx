@@ -21,6 +21,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const handleOAuthRedirect = async () => {
+      const url = new URL(window.location.href);
+      const code = url.searchParams.get("code");
+      const error = url.searchParams.get("error");
+      const errorDescription = url.searchParams.get("error_description");
+
+      if (error) {
+        console.error("[useAuth] OAuth error:", error, errorDescription);
+        return;
+      }
+
+      if (!code) return;
+
+      try {
+        const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+        if (exchangeError) {
+          console.error("[useAuth] Code exchange error:", exchangeError);
+        }
+      } finally {
+        url.searchParams.delete("code");
+        url.searchParams.delete("error");
+        url.searchParams.delete("error_description");
+        window.history.replaceState(null, document.title, url.toString());
+      }
+    };
+
+    handleOAuthRedirect();
+
     // Set up auth state listener
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, currentSession) => {
