@@ -24,7 +24,14 @@ const Index = () => {
   const { user, signOut } = useAuth();
   const { loading: analyticsLoading, accounts, data, fetchAccounts, fetchAnalyticsData } = useGoogleAnalytics();
   const { loading: searchLoading, sites: searchSites, data: searchData, fetchSites, fetchSearchAnalytics } = useSearchConsole();
-  const { loading: seoLoading, entries: seoEntries, fetchEntries, addEntry } = useSeoDiary();
+  const {
+    loading: seoLoading,
+    entries: seoEntries,
+    fetchEntries,
+    addEntry,
+    updateEntry,
+    deleteEntry,
+  } = useSeoDiary();
   
   const [selectedSite, setSelectedSite] = useState("");
   const [selectedSearchSite, setSelectedSearchSite] = useState("");
@@ -253,6 +260,12 @@ const Index = () => {
                 return;
               }
               await addEntry({ ...entry, property_id: selectedSite });
+            }}
+            onUpdateEntry={async (id, entry) => {
+              await updateEntry(id, entry);
+            }}
+            onDeleteEntry={async (id) => {
+              await deleteEntry(id);
             }}
           />
         </div>

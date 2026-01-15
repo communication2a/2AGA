@@ -95,10 +95,74 @@ export function useSeoDiary() {
     }
   }, []);
 
+  const updateEntry = useCallback(async (
+    id: string,
+    updates: Omit<CreateSeoEntry, "property_id"> & { property_id?: string }
+  ) => {
+    setLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from("seo_entries")
+        .update({
+          entry_date: updates.entry_date,
+          title: updates.title,
+          notes: updates.notes ?? null,
+          tags: updates.tags ?? [],
+        })
+        .eq("id", id)
+        .select("id, property_id, entry_date, title, notes, tags")
+        .single();
+
+      if (error) {
+        throw error;
+      }
+
+      setEntries((prev) =>
+        prev
+          .map((entry) => (entry.id === id ? data : entry))
+          .sort((a, b) => a.entry_date.localeCompare(b.entry_date))
+      );
+      return data;
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "Erreur inconnue";
+      console.error("Error updating SEO entry:", error);
+      toast.error("Erreur de mise a jour du journal SEO : " + message);
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const deleteEntry = useCallback(async (id: string) => {
+    setLoading(true);
+    try {
+      const { error } = await supabase
+        .from("seo_entries")
+        .delete()
+        .eq("id", id);
+
+      if (error) {
+        throw error;
+      }
+
+      setEntries((prev) => prev.filter((entry) => entry.id !== id));
+      return true;
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "Erreur inconnue";
+      console.error("Error deleting SEO entry:", error);
+      toast.error("Erreur de suppression du journal SEO : " + message);
+      return false;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   return {
     loading,
     entries,
     fetchEntries,
     addEntry,
+    updateEntry,
+    deleteEntry,
   };
 }
