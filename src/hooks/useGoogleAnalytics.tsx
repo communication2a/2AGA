@@ -154,7 +154,7 @@ export function useGoogleAnalytics() {
           visitors,
           pageViews: views,
         };
-      });
+      }).sort((a, b) => a.date.localeCompare(b.date));
 
       // Parse traffic sources
       const trafficRows = trafficData.rows || [];

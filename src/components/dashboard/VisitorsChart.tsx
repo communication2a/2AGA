@@ -26,6 +26,7 @@ export function VisitorsChart({ data, loading, dateRange = "7d" }: VisitorsChart
     );
   }
 
+  const chartData = aggregateChartData(data, dateRange);
   const formatLabel = (value: string) => formatChartDate(value, dateRange);
 
   return (
@@ -37,7 +38,7 @@ export function VisitorsChart({ data, loading, dateRange = "7d" }: VisitorsChart
       
       <div className="h-[300px] w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={data} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+          <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
             <defs>
               <linearGradient id="visitorsGradient" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="hsl(186, 100%, 50%)" stopOpacity={0.4} />
@@ -108,8 +109,8 @@ export function VisitorsChart({ data, loading, dateRange = "7d" }: VisitorsChart
 }
 
 function formatChartDate(dateStr: string, range: string): string {
-  const date = new Date(`${dateStr}T00:00:00`);
-  if (Number.isNaN(date.getTime())) {
+  const date = parseIsoDate(dateStr);
+  if (!date) {
     return dateStr;
   }
 
@@ -126,4 +127,63 @@ function formatChartDate(dateStr: string, range: string): string {
     default:
       return date.toLocaleDateString("fr-FR", { day: "2-digit", month: "short" });
   }
+}
+
+function parseIsoDate(dateStr: string): Date | null {
+  const parts = dateStr.split("-");
+  if (parts.length !== 3) {
+    return null;
+  }
+  const year = Number(parts[0]);
+  const month = Number(parts[1]);
+  const day = Number(parts[2]);
+  if (!year || !month || !day) {
+    return null;
+  }
+  return new Date(Date.UTC(year, month - 1, day));
+}
+
+function aggregateChartData(data: DailyData[], range: string): DailyData[] {
+  if (range !== "90d" && range !== "year") {
+    return data;
+  }
+
+  const bucketed = new Map<string, DailyData>();
+  for (const item of data) {
+    const date = parseIsoDate(item.date);
+    if (!date) {
+      continue;
+    }
+
+    const key = range === "year" ? monthKey(date) : weekKey(date);
+    const existing = bucketed.get(key);
+    if (existing) {
+      existing.visitors += item.visitors;
+      existing.pageViews += item.pageViews;
+    } else {
+      bucketed.set(key, {
+        date: key,
+        visitors: item.visitors,
+        pageViews: item.pageViews,
+      });
+    }
+  }
+
+  return Array.from(bucketed.values()).sort((a, b) => a.date.localeCompare(b.date));
+}
+
+function weekKey(date: Date): string {
+  const day = date.getUTCDay();
+  const diff = day === 0 ? -6 : 1 - day;
+  const monday = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + diff));
+  const year = monday.getUTCFullYear();
+  const month = String(monday.getUTCMonth() + 1).padStart(2, "0");
+  const dayOfMonth = String(monday.getUTCDate()).padStart(2, "0");
+  return `${year}-${month}-${dayOfMonth}`;
+}
+
+function monthKey(date: Date): string {
+  const year = date.getUTCFullYear();
+  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
+  return `${year}-${month}-01`;
 }
