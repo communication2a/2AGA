@@ -265,6 +265,84 @@ serve(async (req) => {
           }
         );
         break;
+
+      case "getCampaigns":
+        if (!propertyId) {
+          return new Response(
+            JSON.stringify({ error: "Property ID is required" }),
+            { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+
+        result = await fetchGoogleAnalytics(
+          googleAccessToken,
+          `/properties/${propertyId}:runReport`,
+          {
+            dateRanges: [
+              {
+                startDate: startDate || "7daysAgo",
+                endDate: endDate || "today",
+              },
+            ],
+            dimensions: [{ name: "sessionCampaignName" }],
+            metrics: [{ name: "sessions" }],
+            limit: 10,
+            orderBys: [{ metric: { metricName: "sessions" }, desc: true }],
+          }
+        );
+        break;
+
+      case "getCountries":
+        if (!propertyId) {
+          return new Response(
+            JSON.stringify({ error: "Property ID is required" }),
+            { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+
+        result = await fetchGoogleAnalytics(
+          googleAccessToken,
+          `/properties/${propertyId}:runReport`,
+          {
+            dateRanges: [
+              {
+                startDate: startDate || "7daysAgo",
+                endDate: endDate || "today",
+              },
+            ],
+            dimensions: [{ name: "country" }],
+            metrics: [{ name: "sessions" }],
+            limit: 10,
+            orderBys: [{ metric: { metricName: "sessions" }, desc: true }],
+          }
+        );
+        break;
+
+      case "getEvents":
+        if (!propertyId) {
+          return new Response(
+            JSON.stringify({ error: "Property ID is required" }),
+            { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+
+        result = await fetchGoogleAnalytics(
+          googleAccessToken,
+          `/properties/${propertyId}:runReport`,
+          {
+            dateRanges: [
+              {
+                startDate: startDate || "7daysAgo",
+                endDate: endDate || "today",
+              },
+            ],
+            dimensions: [{ name: "eventName" }],
+            metrics: [{ name: "eventCount" }],
+            limit: 10,
+            orderBys: [{ metric: { metricName: "eventCount" }, desc: true }],
+          }
+        );
+        break;
       case "getSearchAnalytics":
         if (!siteUrl) {
           return new Response(

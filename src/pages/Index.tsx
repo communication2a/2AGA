@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Users, Eye, Clock, MousePointerClick, LogOut } from "lucide-react";
+import { Users, Eye, Clock, MousePointerClick, LogOut, Activity } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useGoogleAnalytics } from "@/hooks/useGoogleAnalytics";
 import { useSearchConsole } from "@/hooks/useSearchConsole";
@@ -11,14 +11,20 @@ import { TrafficSources } from "@/components/dashboard/TrafficSources";
 import { TopPages } from "@/components/dashboard/TopPages";
 import { DeviceBreakdown } from "@/components/dashboard/DeviceBreakdown";
 import { SearchConsolePanel } from "@/components/dashboard/SearchConsolePanel";
+import { CampaignsPanel } from "@/components/dashboard/CampaignsPanel";
+import { CountriesPanel } from "@/components/dashboard/CountriesPanel";
+import { EventsPanel } from "@/components/dashboard/EventsPanel";
+import { SeoDiaryPanel } from "@/components/dashboard/SeoDiaryPanel";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useSeoDiary } from "@/hooks/useSeoDiary";
 
 const Index = () => {
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
   const { loading: analyticsLoading, accounts, data, fetchAccounts, fetchAnalyticsData } = useGoogleAnalytics();
   const { loading: searchLoading, sites: searchSites, data: searchData, fetchSites, fetchSearchAnalytics } = useSearchConsole();
+  const { loading: seoLoading, entries: seoEntries, fetchEntries, addEntry } = useSeoDiary();
   
   const [selectedSite, setSelectedSite] = useState("");
   const [selectedSearchSite, setSelectedSearchSite] = useState("");
@@ -66,8 +72,8 @@ const Index = () => {
   // Fetch data when site changes
   useEffect(() => {
     if (selectedSite) {
-      const dates = getDateRange(dateRange);
-      fetchAnalyticsData(selectedSite, dates.start, dates.end);
+      const dates = getDateRangeIso(dateRange);
+      fetchAnalyticsData(selectedSite, dates.start, dates.end, dates.compareStart, dates.compareEnd);
     }
   }, [selectedSite, dateRange, fetchAnalyticsData]);
 
@@ -77,6 +83,13 @@ const Index = () => {
       fetchSearchAnalytics(selectedSearchSite, dates.start, dates.end);
     }
   }, [selectedSearchSite, dateRange, fetchSearchAnalytics]);
+
+  useEffect(() => {
+    if (selectedSite) {
+      const dates = getDateRangeIso(dateRange);
+      fetchEntries(selectedSite, dates.start, dates.end);
+    }
+  }, [selectedSite, dateRange, fetchEntries]);
 
   const handleSignOut = async () => {
     await signOut();
@@ -104,29 +117,36 @@ const Index = () => {
     })) || []
   );
 
+  const compare = data?.compare;
   const metrics = data ? [
     {
       title: "Visiteurs",
       value: formatNumber(data.visitors),
-      change: 0, // Would need comparison data
+      change: percentChange(data.visitors, compare?.visitors),
       icon: <Users className="h-5 w-5" />,
+    },
+    {
+      title: "Sessions",
+      value: formatNumber(data.sessions),
+      change: percentChange(data.sessions, compare?.sessions),
+      icon: <Activity className="h-5 w-5" />,
     },
     {
       title: "Pages vues",
       value: formatNumber(data.pageViews),
-      change: 0,
+      change: percentChange(data.pageViews, compare?.pageViews),
       icon: <Eye className="h-5 w-5" />,
     },
     {
       title: "Duree moyenne",
       value: formatDuration(data.avgSessionDuration),
-      change: 0,
+      change: percentChange(data.avgSessionDuration, compare?.avgSessionDuration),
       icon: <Clock className="h-5 w-5" />,
     },
     {
       title: "Taux de rebond",
       value: `${data.bounceRate}%`,
-      change: 0,
+      change: percentChange(data.bounceRate, compare?.bounceRate),
       icon: <MousePointerClick className="h-5 w-5" />,
     },
   ] : null;
@@ -202,7 +222,12 @@ const Index = () => {
         {/* Charts Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-6">
           <div className="lg:col-span-2">
-            <VisitorsChart data={data?.dailyData} loading={analyticsLoading} dateRange={dateRange} />
+            <VisitorsChart
+              data={data?.dailyData}
+              loading={analyticsLoading}
+              dateRange={dateRange}
+              events={seoEntries?.map((entry) => ({ date: entry.entry_date, title: entry.title }))}
+            />
           </div>
           <TrafficSources data={data?.trafficSources} loading={analyticsLoading} />
         </div>
@@ -211,6 +236,25 @@ const Index = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-6">
           <TopPages data={data?.topPages} loading={analyticsLoading} />
           <DeviceBreakdown data={data?.devices} loading={analyticsLoading} />
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-6">
+          <CampaignsPanel data={data?.campaigns} loading={analyticsLoading} />
+          <CountriesPanel data={data?.countries} loading={analyticsLoading} />
+          <EventsPanel data={data?.events} loading={analyticsLoading} />
+        </div>
+
+        <div className="mt-6">
+          <SeoDiaryPanel
+            entries={seoEntries}
+            loading={seoLoading}
+            onAddEntry={async (entry) => {
+              if (!selectedSite) {
+                return;
+              }
+              await addEntry({ ...entry, property_id: selectedSite });
+            }}
+          />
         </div>
 
         <SearchConsolePanel
@@ -240,24 +284,12 @@ function formatDuration(seconds: number): string {
   return `${mins} min ${secs} s`;
 }
 
-function getDateRange(range: string): { start: string; end: string } {
-  switch (range) {
-    case "today":
-      return { start: "today", end: "today" };
-    case "7d":
-      return { start: "7daysAgo", end: "today" };
-    case "30d":
-      return { start: "30daysAgo", end: "today" };
-    case "90d":
-      return { start: "90daysAgo", end: "today" };
-    case "year":
-      return { start: "365daysAgo", end: "today" };
-    default:
-      return { start: "7daysAgo", end: "today" };
-  }
-}
-
-function getDateRangeIso(range: string): { start: string; end: string } {
+function getDateRangeIso(range: string): {
+  start: string;
+  end: string;
+  compareStart: string;
+  compareEnd: string;
+} {
   const end = new Date();
   const start = new Date(end);
   const daysMap: Record<string, number> = {
@@ -269,7 +301,18 @@ function getDateRangeIso(range: string): { start: string; end: string } {
   };
   const days = daysMap[range] ?? 6;
   start.setDate(end.getDate() - days);
-  return { start: formatIsoDate(start), end: formatIsoDate(end) };
+
+  const compareEnd = new Date(start);
+  compareEnd.setDate(compareEnd.getDate() - 1);
+  const compareStart = new Date(compareEnd);
+  compareStart.setDate(compareStart.getDate() - days);
+
+  return {
+    start: formatIsoDate(start),
+    end: formatIsoDate(end),
+    compareStart: formatIsoDate(compareStart),
+    compareEnd: formatIsoDate(compareEnd),
+  };
 }
 
 function formatIsoDate(date: Date): string {
@@ -277,6 +320,13 @@ function formatIsoDate(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
+}
+
+function percentChange(current: number, previous?: number): number {
+  if (!previous || previous === 0) {
+    return 0;
+  }
+  return Math.round(((current - previous) / previous) * 100);
 }
 
 export default Index;

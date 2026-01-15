@@ -8,9 +8,18 @@ interface MetricCardProps {
   icon: React.ReactNode;
   className?: string;
   delay?: number;
+  comparisonLabel?: string;
 }
 
-export function MetricCard({ title, value, change, icon, className, delay = 0 }: MetricCardProps) {
+export function MetricCard({
+  title,
+  value,
+  change,
+  icon,
+  className,
+  delay = 0,
+  comparisonLabel = "vs periode precedente",
+}: MetricCardProps) {
   const getTrendIcon = () => {
     if (change > 0) return <TrendingUp className="h-4 w-4" />;
     if (change < 0) return <TrendingDown className="h-4 w-4" />;
@@ -38,7 +47,7 @@ export function MetricCard({ title, value, change, icon, className, delay = 0 }:
           <div className={cn("flex items-center gap-1 text-sm font-medium", getTrendColor())}>
             {getTrendIcon()}
             <span>{Math.abs(change)}%</span>
-            <span className="text-muted-foreground font-normal">vs semaine derniere</span>
+            <span className="text-muted-foreground font-normal">{comparisonLabel}</span>
           </div>
         </div>
         <div className="p-3 rounded-lg bg-primary/10 text-primary">

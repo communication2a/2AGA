@@ -17,6 +17,13 @@ interface AnalyticsData {
   sessions: number;
   bounceRate: number;
   avgSessionDuration: number;
+  compare?: {
+    visitors: number;
+    pageViews: number;
+    sessions: number;
+    bounceRate: number;
+    avgSessionDuration: number;
+  };
   dailyData: Array<{
     date: string;
     visitors: number;
@@ -36,6 +43,18 @@ interface AnalyticsData {
     name: string;
     sessions: number;
     percentage: number;
+  }>;
+  campaigns: Array<{
+    name: string;
+    sessions: number;
+  }>;
+  countries: Array<{
+    name: string;
+    sessions: number;
+  }>;
+  events: Array<{
+    name: string;
+    count: number;
   }>;
 }
 
@@ -116,45 +135,44 @@ export function useGoogleAnalytics() {
   const fetchAnalyticsData = useCallback(async (
     propertyId: string,
     startDate: string = "7daysAgo",
-    endDate: string = "today"
+    endDate: string = "today",
+    compareStartDate?: string,
+    compareEndDate?: string
   ) => {
     setLoading(true);
     try {
-      const [reportData, trafficData, pagesData, devicesData] = await Promise.all([
+      const comparePromise = compareStartDate && compareEndDate
+        ? callAnalyticsApi("getReport", {
+            propertyId,
+            startDate: compareStartDate,
+            endDate: compareEndDate,
+          })
+        : Promise.resolve(null);
+
+      const [
+        reportData,
+        compareReportData,
+        trafficData,
+        pagesData,
+        devicesData,
+        campaignsData,
+        countriesData,
+        eventsData,
+      ] = await Promise.all([
         callAnalyticsApi("getReport", { propertyId, startDate, endDate }),
+        comparePromise,
         callAnalyticsApi("getTrafficSources", { propertyId, startDate, endDate }),
         callAnalyticsApi("getTopPages", { propertyId, startDate, endDate }),
         callAnalyticsApi("getDevices", { propertyId, startDate, endDate }),
+        callAnalyticsApi("getCampaigns", { propertyId, startDate, endDate }),
+        callAnalyticsApi("getCountries", { propertyId, startDate, endDate }),
+        callAnalyticsApi("getEvents", { propertyId, startDate, endDate }),
       ]);
 
-      // Parse main report
-      const rows = reportData.rows || [];
-      let totalVisitors = 0;
-      let totalPageViews = 0;
-      let totalSessions = 0;
-      let totalBounceRate = 0;
-      let totalDuration = 0;
-
-      const dailyData = rows.map((row: any) => {
-        const date = row.dimensionValues[0].value;
-        const visitors = parseInt(row.metricValues[0].value) || 0;
-        const views = parseInt(row.metricValues[1].value) || 0;
-        const sessions = parseInt(row.metricValues[2].value) || 0;
-        const bounce = parseFloat(row.metricValues[3].value) || 0;
-        const duration = parseFloat(row.metricValues[4].value) || 0;
-
-        totalVisitors += visitors;
-        totalPageViews += views;
-        totalSessions += sessions;
-        totalBounceRate += bounce;
-        totalDuration += duration;
-
-        return {
-          date: formatIsoDate(date),
-          visitors,
-          pageViews: views,
-        };
-      }).sort((a, b) => a.date.localeCompare(b.date));
+      const reportParsed = parseReport(reportData);
+      const dailyData = reportParsed.dailyData;
+      const totals = reportParsed.totals;
+      const compareTotals = compareReportData ? parseReport(compareReportData).totals : undefined;
 
       // Parse traffic sources
       const trafficRows = trafficData.rows || [];
@@ -195,16 +213,38 @@ export function useGoogleAnalytics() {
         };
       });
 
+      const campaignsRows = campaignsData.rows || [];
+      const campaigns = campaignsRows.map((row: any) => ({
+        name: row.dimensionValues[0].value || "(not set)",
+        sessions: parseInt(row.metricValues[0].value) || 0,
+      }));
+
+      const countriesRows = countriesData.rows || [];
+      const countries = countriesRows.map((row: any) => ({
+        name: row.dimensionValues[0].value || "(not set)",
+        sessions: parseInt(row.metricValues[0].value) || 0,
+      }));
+
+      const eventsRows = eventsData.rows || [];
+      const events = eventsRows.map((row: any) => ({
+        name: row.dimensionValues[0].value || "(not set)",
+        count: parseInt(row.metricValues[0].value) || 0,
+      }));
+
       const analyticsData: AnalyticsData = {
-        visitors: totalVisitors,
-        pageViews: totalPageViews,
-        sessions: totalSessions,
-        bounceRate: rows.length > 0 ? Math.round(totalBounceRate / rows.length * 100) : 0,
-        avgSessionDuration: rows.length > 0 ? Math.round(totalDuration / rows.length) : 0,
+        visitors: totals.visitors,
+        pageViews: totals.pageViews,
+        sessions: totals.sessions,
+        bounceRate: totals.bounceRate,
+        avgSessionDuration: totals.avgSessionDuration,
+        compare: compareTotals,
         dailyData,
         trafficSources,
         topPages,
         devices,
+        campaigns,
+        countries,
+        events,
       };
 
       setData(analyticsData);
@@ -237,4 +277,45 @@ function formatIsoDate(dateStr: string): string {
     return `${year}-${month}-${day}`;
   }
   return dateStr;
+}
+
+function parseReport(reportData: any) {
+  const rows = reportData.rows || [];
+  let totalVisitors = 0;
+  let totalPageViews = 0;
+  let totalSessions = 0;
+  let totalBounceRate = 0;
+  let totalDuration = 0;
+
+  const dailyData = rows.map((row: any) => {
+    const date = row.dimensionValues[0].value;
+    const visitors = parseInt(row.metricValues[0].value) || 0;
+    const views = parseInt(row.metricValues[1].value) || 0;
+    const sessions = parseInt(row.metricValues[2].value) || 0;
+    const bounce = parseFloat(row.metricValues[3].value) || 0;
+    const duration = parseFloat(row.metricValues[4].value) || 0;
+
+    totalVisitors += visitors;
+    totalPageViews += views;
+    totalSessions += sessions;
+    totalBounceRate += bounce;
+    totalDuration += duration;
+
+    return {
+      date: formatIsoDate(date),
+      visitors,
+      pageViews: views,
+    };
+  }).sort((a, b) => a.date.localeCompare(b.date));
+
+  return {
+    totals: {
+      visitors: totalVisitors,
+      pageViews: totalPageViews,
+      sessions: totalSessions,
+      bounceRate: rows.length > 0 ? Math.round((totalBounceRate / rows.length) * 100) : 0,
+      avgSessionDuration: rows.length > 0 ? Math.round(totalDuration / rows.length) : 0,
+    },
+    dailyData,
+  };
 }

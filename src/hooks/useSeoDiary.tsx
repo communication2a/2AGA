@@ -1,0 +1,104 @@
+import { useCallback, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+
+export interface SeoEntry {
+  id: string;
+  property_id: string;
+  entry_date: string;
+  title: string;
+  notes: string | null;
+  tags: string[] | null;
+}
+
+interface CreateSeoEntry {
+  property_id: string;
+  entry_date: string;
+  title: string;
+  notes?: string;
+  tags?: string[];
+}
+
+export function useSeoDiary() {
+  const [loading, setLoading] = useState(false);
+  const [entries, setEntries] = useState<SeoEntry[]>([]);
+
+  const getUserId = async () => {
+    const { data, error } = await supabase.auth.getUser();
+    if (error || !data.user) {
+      throw new Error("Non autorise");
+    }
+    return data.user.id;
+  };
+
+  const fetchEntries = useCallback(async (
+    propertyId: string,
+    startDate: string,
+    endDate: string
+  ) => {
+    setLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from("seo_entries")
+        .select("id, property_id, entry_date, title, notes, tags")
+        .eq("property_id", propertyId)
+        .gte("entry_date", startDate)
+        .lte("entry_date", endDate)
+        .order("entry_date", { ascending: true });
+
+      if (error) {
+        throw error;
+      }
+
+      setEntries(data || []);
+      return data || [];
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "Erreur inconnue";
+      console.error("Error fetching SEO entries:", error);
+      toast.error("Erreur de chargement du journal SEO : " + message);
+      return [];
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const addEntry = useCallback(async (entry: CreateSeoEntry) => {
+    setLoading(true);
+    try {
+      const userId = await getUserId();
+      const { data, error } = await supabase
+        .from("seo_entries")
+        .insert({
+          user_id: userId,
+          property_id: entry.property_id,
+          entry_date: entry.entry_date,
+          title: entry.title,
+          notes: entry.notes || null,
+          tags: entry.tags || [],
+        })
+        .select("id, property_id, entry_date, title, notes, tags")
+        .single();
+
+      if (error) {
+        throw error;
+      }
+
+      setEntries((prev) => [...prev, data].sort((a, b) => a.entry_date.localeCompare(b.entry_date)));
+      return data;
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "Erreur inconnue";
+      console.error("Error adding SEO entry:", error);
+      toast.error("Erreur d'ajout du journal SEO : " + message);
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  return {
+    loading,
+    entries,
+    fetchEntries,
+    addEntry,
+  };
+}
