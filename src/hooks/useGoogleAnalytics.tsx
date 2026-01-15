@@ -150,7 +150,7 @@ export function useGoogleAnalytics() {
         totalDuration += duration;
 
         return {
-          date: formatDate(date),
+          date: formatIsoDate(date),
           visitors,
           pageViews: views,
         };
@@ -228,14 +228,13 @@ export function useGoogleAnalytics() {
   };
 }
 
-function formatDate(dateStr: string): string {
-  // Format: YYYYMMDD -> Mon, Tue, etc
+function formatIsoDate(dateStr: string): string {
+  // Format: YYYYMMDD -> YYYY-MM-DD
   if (dateStr.length === 8) {
     const year = dateStr.slice(0, 4);
     const month = dateStr.slice(4, 6);
     const day = dateStr.slice(6, 8);
-    const date = new Date(`${year}-${month}-${day}`);
-    return date.toLocaleDateString("fr-FR", { weekday: "short" });
+    return `${year}-${month}-${day}`;
   }
   return dateStr;
 }

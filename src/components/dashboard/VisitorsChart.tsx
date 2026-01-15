@@ -10,9 +10,10 @@ interface DailyData {
 interface VisitorsChartProps {
   data?: DailyData[];
   loading?: boolean;
+  dateRange?: string;
 }
 
-export function VisitorsChart({ data, loading }: VisitorsChartProps) {
+export function VisitorsChart({ data, loading, dateRange = "7d" }: VisitorsChartProps) {
   if (loading || !data) {
     return (
       <div className="card-glass p-6 opacity-0 animate-slide-up" style={{ animationDelay: "400ms" }}>
@@ -24,6 +25,8 @@ export function VisitorsChart({ data, loading }: VisitorsChartProps) {
       </div>
     );
   }
+
+  const formatLabel = (value: string) => formatChartDate(value, dateRange);
 
   return (
     <div className="card-glass p-6 opacity-0 animate-slide-up" style={{ animationDelay: "400ms" }}>
@@ -49,7 +52,9 @@ export function VisitorsChart({ data, loading }: VisitorsChartProps) {
               dataKey="date" 
               axisLine={false}
               tickLine={false}
+              minTickGap={18}
               tick={{ fill: 'hsl(215, 20%, 55%)', fontSize: 12 }}
+              tickFormatter={formatLabel}
             />
             <YAxis 
               axisLine={false}
@@ -65,6 +70,7 @@ export function VisitorsChart({ data, loading }: VisitorsChartProps) {
                 boxShadow: '0 4px 24px hsl(222, 47%, 4%, 0.4)'
               }}
               labelStyle={{ color: 'hsl(210, 40%, 98%)' }}
+              labelFormatter={formatLabel}
               itemStyle={{ color: 'hsl(215, 20%, 65%)' }}
             />
             <Area
@@ -99,4 +105,25 @@ export function VisitorsChart({ data, loading }: VisitorsChartProps) {
       </div>
     </div>
   );
+}
+
+function formatChartDate(dateStr: string, range: string): string {
+  const date = new Date(`${dateStr}T00:00:00`);
+  if (Number.isNaN(date.getTime())) {
+    return dateStr;
+  }
+
+  switch (range) {
+    case "today":
+      return date.toLocaleDateString("fr-FR", { day: "2-digit", month: "short" });
+    case "7d":
+      return date.toLocaleDateString("fr-FR", { weekday: "short" });
+    case "30d":
+    case "90d":
+      return date.toLocaleDateString("fr-FR", { day: "2-digit", month: "short" });
+    case "year":
+      return date.toLocaleDateString("fr-FR", { month: "short" });
+    default:
+      return date.toLocaleDateString("fr-FR", { day: "2-digit", month: "short" });
+  }
 }

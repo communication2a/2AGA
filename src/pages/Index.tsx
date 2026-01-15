@@ -202,7 +202,7 @@ const Index = () => {
         {/* Charts Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-6">
           <div className="lg:col-span-2">
-            <VisitorsChart data={data?.dailyData} loading={analyticsLoading} />
+            <VisitorsChart data={data?.dailyData} loading={analyticsLoading} dateRange={dateRange} />
           </div>
           <TrafficSources data={data?.trafficSources} loading={analyticsLoading} />
         </div>
