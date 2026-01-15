@@ -1,5 +1,6 @@
 import { useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 
 interface SearchConsoleSite {
@@ -22,20 +23,23 @@ interface SearchConsoleData {
 }
 
 export function useSearchConsole() {
+  const { session } = useAuth();
   const [loading, setLoading] = useState(false);
   const [sites, setSites] = useState<SearchConsoleSite[]>([]);
   const [data, setData] = useState<SearchConsoleData | null>(null);
 
+  // Supabase access token for edge function authentication
+  const supabaseAccessToken = session?.access_token;
+
   const getTokensFromDb = async () => {
-    const { data: sessionData } = await supabase.auth.getSession();
-    if (!sessionData.session?.user) {
+    if (!session?.user) {
       return { accessToken: null, refreshToken: null };
     }
 
     const { data: profile, error } = await supabase
       .from("profiles")
       .select("google_access_token, google_refresh_token")
-      .eq("user_id", sessionData.session.user.id)
+      .eq("user_id", session.user.id)
       .maybeSingle();
 
     if (error || !profile) {
