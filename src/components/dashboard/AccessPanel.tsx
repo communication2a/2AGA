@@ -19,16 +19,24 @@ interface AccessPanelProps {
   onAdd: (input: { user_id: string; role: string }) => Promise<void>;
   onUpdateRole: (id: string, role: string) => Promise<void>;
   onRemove: (id: string) => Promise<void>;
+  embedded?: boolean;
 }
 
-export function AccessPanel({ members, loading, onAdd, onUpdateRole, onRemove }: AccessPanelProps) {
+export function AccessPanel({
+  members,
+  loading,
+  onAdd,
+  onUpdateRole,
+  onRemove,
+  embedded = false,
+}: AccessPanelProps) {
   const [userId, setUserId] = useState("");
   const [role, setRole] = useState("viewer");
 
   const canAdd = userId.trim().length > 0 && !loading;
 
   return (
-    <div className="card-glass p-6 opacity-0 animate-slide-up" style={{ animationDelay: "700ms" }}>
+    <div className={embedded ? "" : "card-glass p-6 opacity-0 animate-slide-up"} style={{ animationDelay: "700ms" }}>
       <div className="mb-6">
         <h3 className="text-lg font-semibold text-foreground">Acces & roles</h3>
         <p className="text-sm text-muted-foreground">

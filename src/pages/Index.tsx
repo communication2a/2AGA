@@ -15,8 +15,7 @@ import { CampaignsPanel } from "@/components/dashboard/CampaignsPanel";
 import { CountriesPanel } from "@/components/dashboard/CountriesPanel";
 import { EventsPanel } from "@/components/dashboard/EventsPanel";
 import { SeoDiaryPanel } from "@/components/dashboard/SeoDiaryPanel";
-import { KpiGoalsPanel } from "@/components/dashboard/KpiGoalsPanel";
-import { AccessPanel } from "@/components/dashboard/AccessPanel";
+import { AdminConsolePanel } from "@/components/dashboard/AdminConsolePanel";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSeoDiary } from "@/hooks/useSeoDiary";
@@ -289,9 +288,9 @@ const Index = () => {
         </div>
 
         <div className="mt-6">
-          <KpiGoalsPanel
+          <AdminConsolePanel
             goals={goals}
-            loading={goalsLoading}
+            goalsLoading={goalsLoading}
             onSaveGoal={async (metricKey, value) => {
               if (!selectedSite) {
                 return;
@@ -300,6 +299,20 @@ const Index = () => {
             }}
             onDeleteGoal={async (id) => {
               await removeGoal(id);
+            }}
+            members={members}
+            membersLoading={membersLoading}
+            onAddMember={async (input) => {
+              if (!selectedSite) {
+                return;
+              }
+              await addMember({ ...input, property_id: selectedSite });
+            }}
+            onUpdateRole={async (id, role) => {
+              await updateMemberRole(id, role);
+            }}
+            onRemoveMember={async (id) => {
+              await removeMember(id);
             }}
           />
         </div>
@@ -325,25 +338,6 @@ const Index = () => {
             }}
             onDeleteEntry={async (id) => {
               await deleteEntry(id);
-            }}
-          />
-        </div>
-
-        <div className="mt-6">
-          <AccessPanel
-            members={members}
-            loading={membersLoading}
-            onAdd={async (input) => {
-              if (!selectedSite) {
-                return;
-              }
-              await addMember({ ...input, property_id: selectedSite });
-            }}
-            onUpdateRole={async (id, role) => {
-              await updateMemberRole(id, role);
-            }}
-            onRemove={async (id) => {
-              await removeMember(id);
             }}
           />
         </div>

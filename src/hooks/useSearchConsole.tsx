@@ -77,7 +77,14 @@ export function useSearchConsole() {
     });
 
     if (response.error) {
-      throw new Error(response.error.message);
+      const context = (response.error as any).context;
+      const details = context?.body
+        ? typeof context.body === "string"
+          ? context.body
+          : JSON.stringify(context.body)
+        : "";
+      const message = details ? `${response.error.message} - ${details}` : response.error.message;
+      throw new Error(message);
     }
 
     return response.data;

@@ -19,9 +19,16 @@ interface KpiGoalsPanelProps {
   loading?: boolean;
   onSaveGoal: (metricKey: string, value: number) => Promise<void>;
   onDeleteGoal: (id: string) => Promise<void>;
+  embedded?: boolean;
 }
 
-export function KpiGoalsPanel({ goals, loading, onSaveGoal, onDeleteGoal }: KpiGoalsPanelProps) {
+export function KpiGoalsPanel({
+  goals,
+  loading,
+  onSaveGoal,
+  onDeleteGoal,
+  embedded = false,
+}: KpiGoalsPanelProps) {
   const [values, setValues] = useState<Record<string, string>>({});
 
   const goalsByKey = useMemo(() => {
@@ -44,7 +51,7 @@ export function KpiGoalsPanel({ goals, loading, onSaveGoal, onDeleteGoal }: KpiG
 
   if (loading && !goals) {
     return (
-      <div className="card-glass p-6 opacity-0 animate-slide-up" style={{ animationDelay: "700ms" }}>
+      <div className={embedded ? "" : "card-glass p-6 opacity-0 animate-slide-up"} style={{ animationDelay: "700ms" }}>
         <div className="mb-6">
           <Skeleton className="h-6 w-40 bg-secondary mb-2" />
           <Skeleton className="h-4 w-32 bg-secondary" />
@@ -59,7 +66,7 @@ export function KpiGoalsPanel({ goals, loading, onSaveGoal, onDeleteGoal }: KpiG
   }
 
   return (
-    <div className="card-glass p-6 opacity-0 animate-slide-up" style={{ animationDelay: "700ms" }}>
+    <div className={embedded ? "" : "card-glass p-6 opacity-0 animate-slide-up"} style={{ animationDelay: "700ms" }}>
       <div className="mb-6">
         <h3 className="text-lg font-semibold text-foreground">Objectifs KPI</h3>
         <p className="text-sm text-muted-foreground">Fixez vos objectifs par metrique.</p>
