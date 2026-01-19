@@ -148,7 +148,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      is_site_member: {
+        Args: { p_property_id: string; p_user_id?: string }
+        Returns: boolean
+      }
+      is_site_owner: {
+        Args: { p_property_id: string; p_user_id?: string }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never
