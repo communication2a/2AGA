@@ -14,6 +14,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      kpi_goals: {
+        Row: {
+          created_at: string
+          id: string
+          metric_key: string
+          property_id: string
+          target_value: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          metric_key: string
+          property_id: string
+          target_value: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          metric_key?: string
+          property_id?: string
+          target_value?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -62,6 +89,7 @@ export type Database = {
           property_id: string
           tags: string[] | null
           title: string
+          type: string
           updated_at: string
           user_id: string
         }
@@ -73,6 +101,7 @@ export type Database = {
           property_id: string
           tags?: string[] | null
           title: string
+          type?: string
           updated_at?: string
           user_id: string
         }
@@ -84,7 +113,32 @@ export type Database = {
           property_id?: string
           tags?: string[] | null
           title?: string
+          type?: string
           updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      site_members: {
+        Row: {
+          created_at: string
+          id: string
+          property_id: string
+          role: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          property_id: string
+          role?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          property_id?: string
+          role?: string
           user_id?: string
         }
         Relationships: []

@@ -3,7 +3,7 @@ import { Area, ComposedChart, ResponsiveContainer, Scatter, Tooltip, XAxis, YAxi
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { Download, Image } from "lucide-react";
+import { Download, Image as ImageIcon } from "lucide-react";
 
 interface DailyData {
   date: string;
@@ -92,7 +92,7 @@ export function VisitorsChart({
             onClick={() => exportChartPng(chartRef.current, "traffic-chart")}
             className="gap-2"
           >
-            <Image className="h-4 w-4" />
+            <ImageIcon className="h-4 w-4" />
             PNG
           </Button>
         </div>
