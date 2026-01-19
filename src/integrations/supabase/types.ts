@@ -61,6 +61,7 @@ export type Database = {
           notes: string | null
           property_id: string
           tags: string[] | null
+          type: string
           title: string
           updated_at: string
           user_id: string
@@ -72,6 +73,7 @@ export type Database = {
           notes?: string | null
           property_id: string
           tags?: string[] | null
+          type?: string
           title: string
           updated_at?: string
           user_id: string
@@ -83,8 +85,60 @@ export type Database = {
           notes?: string | null
           property_id?: string
           tags?: string[] | null
+          type?: string
           title?: string
           updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      kpi_goals: {
+        Row: {
+          created_at: string
+          id: string
+          metric_key: string
+          property_id: string
+          target_value: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          metric_key: string
+          property_id: string
+          target_value: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          metric_key?: string
+          property_id?: string
+          target_value?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      site_members: {
+        Row: {
+          created_at: string
+          id: string
+          property_id: string
+          role: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          property_id: string
+          role?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          property_id?: string
+          role?: string
           user_id?: string
         }
         Relationships: []

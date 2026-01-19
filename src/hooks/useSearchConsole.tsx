@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
@@ -27,6 +27,7 @@ export function useSearchConsole() {
   const [loading, setLoading] = useState(false);
   const [sites, setSites] = useState<SearchConsoleSite[]>([]);
   const [data, setData] = useState<SearchConsoleData | null>(null);
+  const cacheRef = useRef(new Map<string, SearchConsoleData>());
 
   // Supabase access token for edge function authentication
   const supabaseAccessToken = session?.access_token;
@@ -106,6 +107,13 @@ export function useSearchConsole() {
   ) => {
     setLoading(true);
     try {
+      const cacheKey = `${siteUrl}:${startDate}:${endDate}`;
+      const cached = cacheRef.current.get(cacheKey);
+      if (cached) {
+        setData(cached);
+        return cached;
+      }
+
       const [summaryResult, queriesResult] = await Promise.all([
         callSearchConsoleApi("getSearchSummary", { siteUrl, startDate, endDate }),
         callSearchConsoleApi("getSearchAnalytics", { siteUrl, startDate, endDate }),
@@ -141,6 +149,7 @@ export function useSearchConsole() {
         topQueries,
       };
 
+      cacheRef.current.set(cacheKey, analyticsData);
       setData(analyticsData);
       return analyticsData;
     } catch (error: unknown) {

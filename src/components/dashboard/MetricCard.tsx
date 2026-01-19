@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { Progress } from "@/components/ui/progress";
 import { TrendingUp, TrendingDown, Minus } from "lucide-react";
 
 interface MetricCardProps {
@@ -9,6 +10,8 @@ interface MetricCardProps {
   className?: string;
   delay?: number;
   comparisonLabel?: string;
+  goal?: number;
+  rawValue?: number;
 }
 
 export function MetricCard({
@@ -19,6 +22,8 @@ export function MetricCard({
   className,
   delay = 0,
   comparisonLabel = "vs periode precedente",
+  goal,
+  rawValue,
 }: MetricCardProps) {
   const getTrendIcon = () => {
     if (change > 0) return <TrendingUp className="h-4 w-4" />;
@@ -49,6 +54,15 @@ export function MetricCard({
             <span>{Math.abs(change)}%</span>
             <span className="text-muted-foreground font-normal">{comparisonLabel}</span>
           </div>
+          {goal !== undefined && rawValue !== undefined && goal > 0 ? (
+            <div className="mt-3 space-y-2">
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <span>Objectif</span>
+                <span>{goal}</span>
+              </div>
+              <Progress value={Math.min((rawValue / goal) * 100, 100)} />
+            </div>
+          ) : null}
         </div>
         <div className="p-3 rounded-lg bg-primary/10 text-primary">
           {icon}

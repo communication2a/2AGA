@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
@@ -24,6 +24,11 @@ interface AnalyticsData {
     bounceRate: number;
     avgSessionDuration: number;
   };
+  compareDailyData?: Array<{
+    date: string;
+    visitors: number;
+    pageViews: number;
+  }>;
   dailyData: Array<{
     date: string;
     visitors: number;
@@ -62,6 +67,7 @@ export function useGoogleAnalytics() {
   const [loading, setLoading] = useState(false);
   const [accounts, setAccounts] = useState<AnalyticsAccount[]>([]);
   const [data, setData] = useState<AnalyticsData | null>(null);
+  const cacheRef = useRef(new Map<string, AnalyticsData>());
 
   const getTokensFromDb = async () => {
     const { data: sessionData } = await supabase.auth.getSession();
@@ -141,6 +147,19 @@ export function useGoogleAnalytics() {
   ) => {
     setLoading(true);
     try {
+      const cacheKey = [
+        propertyId,
+        startDate,
+        endDate,
+        compareStartDate || "",
+        compareEndDate || "",
+      ].join(":");
+      const cached = cacheRef.current.get(cacheKey);
+      if (cached) {
+        setData(cached);
+        return cached;
+      }
+
       const comparePromise = compareStartDate && compareEndDate
         ? callAnalyticsApi("getReport", {
             propertyId,
@@ -172,7 +191,8 @@ export function useGoogleAnalytics() {
       const reportParsed = parseReport(reportData);
       const dailyData = reportParsed.dailyData;
       const totals = reportParsed.totals;
-      const compareTotals = compareReportData ? parseReport(compareReportData).totals : undefined;
+      const compareParsed = compareReportData ? parseReport(compareReportData) : undefined;
+      const compareTotals = compareParsed?.totals;
 
       // Parse traffic sources
       const trafficRows = trafficData.rows || [];
@@ -238,6 +258,7 @@ export function useGoogleAnalytics() {
         bounceRate: totals.bounceRate,
         avgSessionDuration: totals.avgSessionDuration,
         compare: compareTotals,
+        compareDailyData: compareParsed?.dailyData,
         dailyData,
         trafficSources,
         topPages,
@@ -247,6 +268,7 @@ export function useGoogleAnalytics() {
         events,
       };
 
+      cacheRef.current.set(cacheKey, analyticsData);
       setData(analyticsData);
       return analyticsData;
     } catch (error: unknown) {

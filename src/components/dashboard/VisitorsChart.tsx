@@ -1,5 +1,9 @@
+import { useMemo, useRef } from "react";
 import { Area, ComposedChart, ResponsiveContainer, Scatter, Tooltip, XAxis, YAxis } from "recharts";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { Download, Image } from "lucide-react";
 
 interface DailyData {
   date: string;
@@ -17,6 +21,9 @@ interface VisitorsChartProps {
   loading?: boolean;
   dateRange?: string;
   events?: SeoEvent[];
+  compareData?: DailyData[];
+  showComparison?: boolean;
+  onToggleComparison?: (value: boolean) => void;
 }
 
 export function VisitorsChart({
@@ -24,6 +31,9 @@ export function VisitorsChart({
   loading,
   dateRange = "7d",
   events = [],
+  compareData,
+  showComparison = false,
+  onToggleComparison,
 }: VisitorsChartProps) {
   if (loading || !data) {
     return (
@@ -37,26 +47,75 @@ export function VisitorsChart({
     );
   }
 
-  const chartData = aggregateChartData(data, dateRange, events);
+  const chartRef = useRef<HTMLDivElement | null>(null);
+  const chartData = useMemo(
+    () => aggregateChartData(data, dateRange, events),
+    [data, dateRange, events]
+  );
+  const compareSeries = useMemo(
+    () => buildCompareSeries(chartData, compareData || [], dateRange),
+    [chartData, compareData, dateRange]
+  );
+  const mergedData = useMemo(
+    () => mergeCompareSeries(chartData, compareSeries),
+    [chartData, compareSeries]
+  );
   const formatLabel = (value: string) => formatChartDate(value, dateRange);
 
   return (
     <div className="card-glass p-6 opacity-0 animate-slide-up" style={{ animationDelay: "400ms" }}>
-      <div className="mb-6">
-        <h3 className="text-lg font-semibold text-foreground">Trafic</h3>
-        <p className="text-sm text-muted-foreground">Statistiques pour la periode selectionnee</p>
+      <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div>
+          <h3 className="text-lg font-semibold text-foreground">Trafic</h3>
+          <p className="text-sm text-muted-foreground">Statistiques pour la periode selectionnee</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <Switch
+              checked={showComparison}
+              onCheckedChange={(checked) => onToggleComparison?.(checked)}
+            />
+            <span>Comparaison</span>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => exportChartCsv(mergedData)}
+            className="gap-2"
+          >
+            <Download className="h-4 w-4" />
+            CSV
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => exportChartPng(chartRef.current, "traffic-chart")}
+            className="gap-2"
+          >
+            <Image className="h-4 w-4" />
+            PNG
+          </Button>
+        </div>
       </div>
       
-      <div className="h-[300px] w-full">
+      <div ref={chartRef} className="h-[300px] w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+          <ComposedChart data={mergedData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
             <defs>
               <linearGradient id="visitorsGradient" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="hsl(186, 100%, 50%)" stopOpacity={0.4} />
                 <stop offset="100%" stopColor="hsl(186, 100%, 50%)" stopOpacity={0} />
               </linearGradient>
+              <linearGradient id="visitorsCompareGradient" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="hsl(186, 100%, 50%)" stopOpacity={0.15} />
+                <stop offset="100%" stopColor="hsl(186, 100%, 50%)" stopOpacity={0} />
+              </linearGradient>
               <linearGradient id="pageViewsGradient" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="hsl(262, 83%, 58%)" stopOpacity={0.4} />
+                <stop offset="100%" stopColor="hsl(262, 83%, 58%)" stopOpacity={0} />
+              </linearGradient>
+              <linearGradient id="pageViewsCompareGradient" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="hsl(262, 83%, 58%)" stopOpacity={0.15} />
                 <stop offset="100%" stopColor="hsl(262, 83%, 58%)" stopOpacity={0} />
               </linearGradient>
             </defs>
@@ -93,6 +152,18 @@ export function VisitorsChart({
               fill="url(#pageViewsGradient)"
               name="Pages vues"
             />
+            {showComparison ? (
+              <Area
+                type="monotone"
+                dataKey="comparePageViews"
+                stroke="hsl(262, 83%, 58%)"
+                strokeWidth={1.5}
+                strokeDasharray="4 4"
+                fill="url(#pageViewsCompareGradient)"
+                name="Pages vues (prev)"
+                isAnimationActive={false}
+              />
+            ) : null}
             <Area
               type="monotone"
               dataKey="visitors"
@@ -101,13 +172,25 @@ export function VisitorsChart({
               fill="url(#visitorsGradient)"
               name="Visiteurs"
             />
+            {showComparison ? (
+              <Area
+                type="monotone"
+                dataKey="compareVisitors"
+                stroke="hsl(186, 100%, 50%)"
+                strokeWidth={1.5}
+                strokeDasharray="4 4"
+                fill="url(#visitorsCompareGradient)"
+                name="Visiteurs (prev)"
+                isAnimationActive={false}
+              />
+            ) : null}
             <Scatter
               yAxisId="events"
               dataKey="eventMarker"
               name="Actions SEO"
               fill="hsl(34, 94%, 56%)"
               stroke="hsl(34, 94%, 56%)"
-              shape="circle"
+              shape={EventMarker}
             />
           </ComposedChart>
         </ResponsiveContainer>
@@ -234,6 +317,49 @@ function monthKey(date: Date): string {
   return `${year}-${month}-01`;
 }
 
+function buildCompareSeries(
+  chartData: Array<DailyData & { date: string }>,
+  compareData: DailyData[],
+  range: string
+) {
+  if (compareData.length === 0) {
+    return [];
+  }
+  const aggregatedCompare = aggregateChartData(compareData, range, []).map((item) => ({
+    date: item.date,
+    visitors: item.visitors,
+    pageViews: item.pageViews,
+  }));
+  const aligned: Array<{ date: string; visitors: number; pageViews: number }> = [];
+  for (let i = 0; i < chartData.length; i += 1) {
+    const compareItem = aggregatedCompare[i];
+    if (!compareItem) {
+      break;
+    }
+    aligned.push({
+      date: chartData[i].date,
+      visitors: compareItem.visitors,
+      pageViews: compareItem.pageViews,
+    });
+  }
+  return aligned;
+}
+
+function mergeCompareSeries(
+  chartData: Array<DailyData & { eventCount: number; eventTitles: string[]; eventMarker: number | null }>,
+  compareSeries: Array<{ date: string; visitors: number; pageViews: number }>
+) {
+  const compareMap = new Map(compareSeries.map((item) => [item.date, item]));
+  return chartData.map((item) => {
+    const compareItem = compareMap.get(item.date);
+    return {
+      ...item,
+      compareVisitors: compareItem?.visitors ?? null,
+      comparePageViews: compareItem?.pageViews ?? null,
+    };
+  });
+}
+
 function renderTooltip(
   props: any,
   formatLabel: (value: string) => string
@@ -246,6 +372,8 @@ function renderTooltip(
   const entry = payload[0]?.payload;
   const visitors = payload.find((item: any) => item.dataKey === "visitors")?.value;
   const pageViews = payload.find((item: any) => item.dataKey === "pageViews")?.value;
+  const compareVisitors = payload.find((item: any) => item.dataKey === "compareVisitors")?.value;
+  const comparePageViews = payload.find((item: any) => item.dataKey === "comparePageViews")?.value;
   const eventTitles: string[] = entry?.eventTitles || [];
 
   return (
@@ -264,6 +392,8 @@ function renderTooltip(
       <div style={{ color: "hsl(215, 20%, 65%)", fontSize: "12px" }}>
         <div>Visiteurs: {visitors ?? 0}</div>
         <div>Pages vues: {pageViews ?? 0}</div>
+        {compareVisitors !== undefined ? <div>Visiteurs (prev): {compareVisitors ?? 0}</div> : null}
+        {comparePageViews !== undefined ? <div>Pages vues (prev): {comparePageViews ?? 0}</div> : null}
       </div>
       {eventTitles.length > 0 ? (
         <div style={{ marginTop: "8px", color: "hsl(215, 20%, 75%)", fontSize: "12px" }}>
@@ -276,4 +406,94 @@ function renderTooltip(
       ) : null}
     </div>
   );
+}
+
+function EventMarker(props: any) {
+  const { cx, cy, payload } = props;
+  if (!payload?.eventCount) {
+    return null;
+  }
+  const count = payload.eventCount;
+  const size = Math.min(10 + count * 2, 18);
+  return (
+    <g>
+      <circle cx={cx} cy={cy} r={size / 2} fill="hsl(34, 94%, 56%)" opacity={0.9} />
+      {count > 1 ? (
+        <text
+          x={cx}
+          y={cy + 4}
+          textAnchor="middle"
+          fontSize="10"
+          fill="hsl(222, 47%, 10%)"
+          fontWeight="600"
+        >
+          {count > 9 ? "9+" : count}
+        </text>
+      ) : null}
+    </g>
+  );
+}
+
+function exportChartCsv(data: Array<Record<string, any>>) {
+  const headers = ["date", "visitors", "pageViews", "compareVisitors", "comparePageViews", "eventCount"];
+  const rows = data.map((item) => [
+    item.date,
+    item.visitors ?? 0,
+    item.pageViews ?? 0,
+    item.compareVisitors ?? "",
+    item.comparePageViews ?? "",
+    item.eventCount ?? 0,
+  ]);
+  const content = [headers, ...rows].map((row) => row.join(",")).join("\n");
+  downloadFile(content, "traffic-data.csv", "text/csv;charset=utf-8;");
+}
+
+function exportChartPng(container: HTMLDivElement | null, filename: string) {
+  if (!container) {
+    return;
+  }
+  const svg = container.querySelector("svg");
+  if (!svg) {
+    return;
+  }
+  const serializer = new XMLSerializer();
+  const svgString = serializer.serializeToString(svg);
+  const svgBlob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
+  const url = URL.createObjectURL(svgBlob);
+  const image = new Image();
+  image.onload = () => {
+    const bounds = svg.getBoundingClientRect();
+    const canvas = document.createElement("canvas");
+    canvas.width = bounds.width * 2;
+    canvas.height = bounds.height * 2;
+    const context = canvas.getContext("2d");
+    if (!context) {
+      URL.revokeObjectURL(url);
+      return;
+    }
+    context.scale(2, 2);
+    context.fillStyle = "hsl(222, 47%, 10%)";
+    context.fillRect(0, 0, bounds.width, bounds.height);
+    context.drawImage(image, 0, 0);
+    URL.revokeObjectURL(url);
+    const pngUrl = canvas.toDataURL("image/png");
+    downloadUrl(pngUrl, `${filename}.png`);
+  };
+  image.src = url;
+}
+
+function downloadFile(content: string, filename: string, type: string) {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  downloadUrl(url, filename);
+  URL.revokeObjectURL(url);
+}
+
+function downloadUrl(url: string, filename: string) {
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
 }

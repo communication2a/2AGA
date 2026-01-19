@@ -9,6 +9,7 @@ export interface SeoEntry {
   title: string;
   notes: string | null;
   tags: string[] | null;
+  type: string;
 }
 
 interface CreateSeoEntry {
@@ -17,6 +18,7 @@ interface CreateSeoEntry {
   title: string;
   notes?: string;
   tags?: string[];
+  type?: string;
 }
 
 export function useSeoDiary() {
@@ -40,7 +42,7 @@ export function useSeoDiary() {
     try {
       const { data, error } = await supabase
         .from("seo_entries")
-        .select("id, property_id, entry_date, title, notes, tags")
+        .select("id, property_id, entry_date, title, notes, tags, type")
         .eq("property_id", propertyId)
         .gte("entry_date", startDate)
         .lte("entry_date", endDate)
@@ -75,8 +77,9 @@ export function useSeoDiary() {
           title: entry.title,
           notes: entry.notes || null,
           tags: entry.tags || [],
+          type: entry.type || "general",
         })
-        .select("id, property_id, entry_date, title, notes, tags")
+        .select("id, property_id, entry_date, title, notes, tags, type")
         .single();
 
       if (error) {
@@ -108,9 +111,10 @@ export function useSeoDiary() {
           title: updates.title,
           notes: updates.notes ?? null,
           tags: updates.tags ?? [],
+          type: updates.type || "general",
         })
         .eq("id", id)
-        .select("id, property_id, entry_date, title, notes, tags")
+        .select("id, property_id, entry_date, title, notes, tags, type")
         .single();
 
       if (error) {

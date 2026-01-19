@@ -15,9 +15,13 @@ import { CampaignsPanel } from "@/components/dashboard/CampaignsPanel";
 import { CountriesPanel } from "@/components/dashboard/CountriesPanel";
 import { EventsPanel } from "@/components/dashboard/EventsPanel";
 import { SeoDiaryPanel } from "@/components/dashboard/SeoDiaryPanel";
+import { KpiGoalsPanel } from "@/components/dashboard/KpiGoalsPanel";
+import { AccessPanel } from "@/components/dashboard/AccessPanel";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSeoDiary } from "@/hooks/useSeoDiary";
+import { useKpiGoals } from "@/hooks/useKpiGoals";
+import { useSiteMembers } from "@/hooks/useSiteMembers";
 
 const Index = () => {
   const navigate = useNavigate();
@@ -32,10 +36,21 @@ const Index = () => {
     updateEntry,
     deleteEntry,
   } = useSeoDiary();
+  const { loading: goalsLoading, goals, fetchGoals, upsertGoal, removeGoal } = useKpiGoals();
+  const {
+    loading: membersLoading,
+    members,
+    fetchMembers,
+    ensureOwner,
+    addMember,
+    updateMemberRole,
+    removeMember,
+  } = useSiteMembers();
   
   const [selectedSite, setSelectedSite] = useState("");
   const [selectedSearchSite, setSelectedSearchSite] = useState("");
   const [dateRange, setDateRange] = useState("7d");
+  const [showComparison, setShowComparison] = useState(true);
   const [initialized, setInitialized] = useState(false);
   const [searchInitialized, setSearchInitialized] = useState(false);
 
@@ -85,6 +100,17 @@ const Index = () => {
   }, [selectedSite, dateRange, fetchAnalyticsData]);
 
   useEffect(() => {
+    if (selectedSite) {
+      const loadAccess = async () => {
+        await ensureOwner(selectedSite);
+        await fetchMembers(selectedSite);
+        await fetchGoals(selectedSite);
+      };
+      loadAccess();
+    }
+  }, [selectedSite, fetchGoals, ensureOwner, fetchMembers]);
+
+  useEffect(() => {
     if (selectedSearchSite) {
       const dates = getDateRangeIso(dateRange);
       fetchSearchAnalytics(selectedSearchSite, dates.start, dates.end);
@@ -125,36 +151,50 @@ const Index = () => {
   );
 
   const compare = data?.compare;
+  const goalsMap = goals?.reduce((map, goal) => {
+    map[goal.metric_key] = goal.target_value;
+    return map;
+  }, {} as Record<string, number>);
   const metrics = data ? [
     {
       title: "Visiteurs",
       value: formatNumber(data.visitors),
       change: percentChange(data.visitors, compare?.visitors),
       icon: <Users className="h-5 w-5" />,
+      rawValue: data.visitors,
+      goal: goalsMap?.visitors,
     },
     {
       title: "Sessions",
       value: formatNumber(data.sessions),
       change: percentChange(data.sessions, compare?.sessions),
       icon: <Activity className="h-5 w-5" />,
+      rawValue: data.sessions,
+      goal: goalsMap?.sessions,
     },
     {
       title: "Pages vues",
       value: formatNumber(data.pageViews),
       change: percentChange(data.pageViews, compare?.pageViews),
       icon: <Eye className="h-5 w-5" />,
+      rawValue: data.pageViews,
+      goal: goalsMap?.pageViews,
     },
     {
       title: "Duree moyenne",
       value: formatDuration(data.avgSessionDuration),
       change: percentChange(data.avgSessionDuration, compare?.avgSessionDuration),
       icon: <Clock className="h-5 w-5" />,
+      rawValue: data.avgSessionDuration,
+      goal: goalsMap?.avgSessionDuration,
     },
     {
       title: "Taux de rebond",
       value: `${data.bounceRate}%`,
       change: percentChange(data.bounceRate, compare?.bounceRate),
       icon: <MousePointerClick className="h-5 w-5" />,
+      rawValue: data.bounceRate,
+      goal: goalsMap?.bounceRate,
     },
   ] : null;
 
@@ -210,9 +250,9 @@ const Index = () => {
         />
 
         {/* Metrics Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mt-8">
           {analyticsLoading || !metrics ? (
-            Array(4).fill(0).map((_, i) => (
+            Array(5).fill(0).map((_, i) => (
               <Skeleton key={i} className="h-32 rounded-xl bg-secondary" />
             ))
           ) : (
@@ -233,6 +273,9 @@ const Index = () => {
               data={data?.dailyData}
               loading={analyticsLoading}
               dateRange={dateRange}
+              compareData={data?.compareDailyData}
+              showComparison={showComparison}
+              onToggleComparison={setShowComparison}
               events={seoEntries?.map((entry) => ({ date: entry.entry_date, title: entry.title }))}
             />
           </div>
@@ -243,6 +286,22 @@ const Index = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-6">
           <TopPages data={data?.topPages} loading={analyticsLoading} />
           <DeviceBreakdown data={data?.devices} loading={analyticsLoading} />
+        </div>
+
+        <div className="mt-6">
+          <KpiGoalsPanel
+            goals={goals}
+            loading={goalsLoading}
+            onSaveGoal={async (metricKey, value) => {
+              if (!selectedSite) {
+                return;
+              }
+              await upsertGoal({ property_id: selectedSite, metric_key: metricKey, target_value: value });
+            }}
+            onDeleteGoal={async (id) => {
+              await removeGoal(id);
+            }}
+          />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-6">
@@ -266,6 +325,25 @@ const Index = () => {
             }}
             onDeleteEntry={async (id) => {
               await deleteEntry(id);
+            }}
+          />
+        </div>
+
+        <div className="mt-6">
+          <AccessPanel
+            members={members}
+            loading={membersLoading}
+            onAdd={async (input) => {
+              if (!selectedSite) {
+                return;
+              }
+              await addMember({ ...input, property_id: selectedSite });
+            }}
+            onUpdateRole={async (id, role) => {
+              await updateMemberRole(id, role);
+            }}
+            onRemove={async (id) => {
+              await removeMember(id);
             }}
           />
         </div>
