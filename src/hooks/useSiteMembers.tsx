@@ -58,35 +58,25 @@ export function useSiteMembers() {
   const ensureOwner = useCallback(async (propertyId: string) => {
     setLoading(true);
     try {
-      const { data: userData, error: userError } = await supabase.auth.getUser();
-      if (userError || !userData.user) {
-        throw new Error("Non autorise");
-      }
-      const userId = userData.user.id;
-
-      const { data: existing } = await supabase
-        .from("site_members")
-        .select("id")
-        .eq("property_id", propertyId)
-        .eq("user_id", userId)
-        .maybeSingle();
-
-      if (existing) {
-        return existing;
-      }
-
-      const { data, error } = await supabase
-        .from("site_members")
-        .insert({ property_id: propertyId, user_id: userId, role: "owner" })
-        .select("id, property_id, user_id, role, email")
-        .single();
+      const { data, error } = await supabase.functions.invoke("admin-ensure-owner", {
+        body: { propertyId },
+      });
 
       if (error) {
         throw error;
       }
 
-      setMembers((prev) => [...prev, data]);
-      return data;
+      const owner = data?.owner;
+      if (owner) {
+        setMembers((prev) => {
+          if (prev.some((member) => member.id === owner.id)) {
+            return prev;
+          }
+          return [...prev, owner];
+        });
+      }
+
+      return owner || null;
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : "Erreur inconnue";
       console.error("Error ensuring owner membership:", error);
