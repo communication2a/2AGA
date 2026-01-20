@@ -195,6 +195,12 @@ serve(async (req) => {
     }
 
     if (!googleAccessToken) {
+      console.error("No valid Google token", {
+        userId: user.id,
+        tokenSource,
+        hasAccessToken: Boolean(googleAccessToken),
+        hasRefreshToken: Boolean(googleRefreshToken),
+      });
       return new Response(
         JSON.stringify({
           error: "No valid Google access token",
