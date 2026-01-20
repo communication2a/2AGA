@@ -154,7 +154,10 @@ serve(async (req) => {
     if (userError || !user) {
       console.error("Auth error:", userError);
       return new Response(
-        JSON.stringify({ error: "Invalid user token" }),
+        JSON.stringify({
+          error: "Invalid user token",
+          details: userError?.message || null,
+        }),
         { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
