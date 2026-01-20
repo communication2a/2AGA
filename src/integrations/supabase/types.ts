@@ -156,6 +156,7 @@ export type Database = {
         Args: { p_property_id: string; p_user_id?: string }
         Returns: boolean
       }
+      site_has_members: { Args: { p_property_id: string }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never
