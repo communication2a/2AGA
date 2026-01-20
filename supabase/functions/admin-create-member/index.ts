@@ -69,13 +69,28 @@ serve(async (req) => {
 
     let memberUserId: string | null = null;
 
-    const { data: existingUser, error: existingError } = await supabase.auth.admin.getUserByEmail(email);
-    if (existingError) {
-      console.error("Error checking user:", existingError);
+    let existingUser = null;
+    let page = 1;
+    const perPage = 1000;
+    while (!existingUser) {
+      const { data: usersData, error: listError } = await supabase.auth.admin.listUsers({
+        page,
+        perPage,
+      });
+      if (listError) {
+        console.error("Error listing users:", listError);
+        break;
+      }
+      const users = usersData?.users || [];
+      existingUser = users.find((u) => (u.email || "").toLowerCase() === email.toLowerCase()) || null;
+      if (users.length < perPage) {
+        break;
+      }
+      page += 1;
     }
 
-    if (existingUser?.user) {
-      memberUserId = existingUser.user.id;
+    if (existingUser) {
+      memberUserId = existingUser.id;
       const { error: updateError } = await supabase.auth.admin.updateUserById(memberUserId, {
         password,
         email_confirm: true,
