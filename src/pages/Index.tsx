@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Users, Eye, Clock, MousePointerClick, LogOut, Activity } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
@@ -52,6 +52,7 @@ const Index = () => {
   const [showComparison, setShowComparison] = useState(true);
   const [initialized, setInitialized] = useState(false);
   const [searchInitialized, setSearchInitialized] = useState(false);
+  const adminSectionRef = useRef<HTMLDivElement | null>(null);
 
   // Note: OAuth tokens are now handled by useAuth hook
 
@@ -251,12 +252,32 @@ const Index = () => {
         />
 
         {isAdmin ? (
+          <div className="mt-6 card-glass p-6 opacity-0 animate-slide-up" style={{ animationDelay: "300ms" }}>
+            <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+              <div>
+                <h3 className="text-lg font-semibold text-foreground">Activer la statistique</h3>
+                <p className="text-sm text-muted-foreground">
+                  Connectez votre compte Google Analytics pour charger les donnees.
+                </p>
+              </div>
+              <Button
+                onClick={() => adminSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                className="min-w-[200px]"
+              >
+                Activer la statistique
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
+        {isAdmin ? (
           <div className="mt-6">
-            <AdminConsolePanel
-              goals={goals}
-              goalsLoading={goalsLoading}
-              onSaveGoal={async (metricKey, value) => {
-                if (!selectedSite) {
+            <div ref={adminSectionRef}>
+              <AdminConsolePanel
+                goals={goals}
+                goalsLoading={goalsLoading}
+                onSaveGoal={async (metricKey, value) => {
+                  if (!selectedSite) {
                   return;
                 }
                 await upsertGoal({ property_id: selectedSite, metric_key: metricKey, target_value: value });
@@ -275,10 +296,11 @@ const Index = () => {
               onUpdateRole={async (id, role) => {
                 await updateMemberRole(id, role);
               }}
-              onRemoveMember={async (id) => {
-                await removeMember(id);
-              }}
-            />
+                onRemoveMember={async (id) => {
+                  await removeMember(id);
+                }}
+              />
+            </div>
           </div>
         ) : null}
 

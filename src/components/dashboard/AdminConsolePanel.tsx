@@ -74,19 +74,7 @@ export function AdminConsolePanel({
     try {
       const redirectUrl = window.location.origin;
       const auth = supabase.auth as any;
-      if (typeof auth.linkIdentity === "function") {
-        const { error } = await auth.linkIdentity({
-          provider: "google",
-          options: {
-            redirectTo: redirectUrl,
-            scopes:
-              "https://www.googleapis.com/auth/analytics.readonly https://www.googleapis.com/auth/webmasters.readonly",
-          },
-        });
-        if (error) {
-          throw error;
-        }
-      } else {
+      const runOAuth = async () => {
         const { error } = await supabase.auth.signInWithOAuth({
           provider: "google",
           options: {
@@ -102,7 +90,29 @@ export function AdminConsolePanel({
         if (error) {
           throw error;
         }
+      };
+
+      if (typeof auth.linkIdentity === "function") {
+        const { error } = await auth.linkIdentity({
+          provider: "google",
+          options: {
+            redirectTo: redirectUrl,
+            scopes:
+              "https://www.googleapis.com/auth/analytics.readonly https://www.googleapis.com/auth/webmasters.readonly",
+          },
+        });
+        if (error) {
+          if (String(error.message || "").includes("Manual linking is disabled")) {
+            toast.message("Lien Google desactive, redirection vers la connexion Google.");
+            await runOAuth();
+            return;
+          }
+          throw error;
+        }
+        return;
       }
+
+      await runOAuth();
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : "Erreur inconnue";
       console.error("Error linking Google account:", error);
@@ -162,7 +172,7 @@ export function AdminConsolePanel({
               </div>
               <Button onClick={handleLinkGoogle} disabled={linking} className="gap-2">
                 <Link2 className="h-4 w-4" />
-                {linking ? "Connexion..." : "Connecter Google"}
+                {linking ? "Connexion..." : "Entrer avec Google"}
               </Button>
             </div>
           </div>
