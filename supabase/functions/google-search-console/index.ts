@@ -53,13 +53,20 @@ async function fetchSearchConsole(accessToken: string, endpoint: string, body?: 
   return response.json();
 }
 
+function isTokenExpired(expiresAt?: string | null) {
+  if (!expiresAt) return false;
+  const expiry = new Date(expiresAt).getTime();
+  if (Number.isNaN(expiry)) return false;
+  return Date.now() >= expiry - 60_000;
+}
+
 async function getUserTokens(
   supabase: ReturnType<typeof createClient>,
   userId: string
 ) {
   const { data: profile, error } = await supabase
     .from("profiles")
-    .select("google_access_token, google_refresh_token")
+    .select("google_access_token, google_refresh_token, google_token_expires_at")
     .eq("user_id", userId)
     .maybeSingle();
   if (error) {
@@ -69,6 +76,7 @@ async function getUserTokens(
   return {
     accessToken: profile?.google_access_token || null,
     refreshToken: profile?.google_refresh_token || null,
+    expiresAt: profile?.google_token_expires_at || null,
   };
 }
 
@@ -107,7 +115,7 @@ async function getOwnerTokens(
 
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
-    .select("google_access_token, google_refresh_token")
+    .select("google_access_token, google_refresh_token, google_token_expires_at")
     .eq("user_id", ownerUserId)
     .maybeSingle();
   if (profileError) {
@@ -118,6 +126,7 @@ async function getOwnerTokens(
   return {
     accessToken: profile?.google_access_token || null,
     refreshToken: profile?.google_refresh_token || null,
+    expiresAt: profile?.google_token_expires_at || null,
   };
 }
 
@@ -156,11 +165,16 @@ serve(async (req) => {
 
     let googleAccessToken = accessToken;
     let googleRefreshToken = refreshToken;
+    let tokenSource = "request";
 
     if (!googleAccessToken || !googleRefreshToken) {
       const userTokens = await getUserTokens(supabase, user.id);
       googleAccessToken = googleAccessToken || userTokens?.accessToken || null;
       googleRefreshToken = googleRefreshToken || userTokens?.refreshToken || null;
+      if (userTokens?.expiresAt && isTokenExpired(userTokens.expiresAt)) {
+        googleAccessToken = null;
+      }
+      tokenSource = "profile";
     }
 
     if (googleRefreshToken && !googleAccessToken) {
@@ -171,6 +185,10 @@ serve(async (req) => {
       const ownerTokens = await getOwnerTokens(supabase, user.id);
       googleAccessToken = ownerTokens?.accessToken || null;
       googleRefreshToken = ownerTokens?.refreshToken || null;
+      if (ownerTokens?.expiresAt && isTokenExpired(ownerTokens.expiresAt)) {
+        googleAccessToken = null;
+      }
+      tokenSource = "owner";
       if (googleRefreshToken && !googleAccessToken) {
         googleAccessToken = await refreshAccessToken(googleRefreshToken);
       }
@@ -178,7 +196,12 @@ serve(async (req) => {
 
     if (!googleAccessToken) {
       return new Response(
-        JSON.stringify({ error: "No valid Google access token" }),
+        JSON.stringify({
+          error: "No valid Google access token",
+          tokenSource,
+          hasAccessToken: Boolean(googleAccessToken),
+          hasRefreshToken: Boolean(googleRefreshToken),
+        }),
         { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
