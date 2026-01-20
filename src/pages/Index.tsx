@@ -198,7 +198,7 @@ const Index = () => {
     },
   ] : null;
 
-  const isAdmin = user?.email === "pauline.thibault@2aorganisation.com";
+  const isAdmin = user?.email === "communication@2aorganisation.com";
 
   return (
     <div className="min-h-screen bg-background">

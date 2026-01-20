@@ -1,19 +1,14 @@
-import type { FormEvent } from "react";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { BarChart3, Lock, Mail, ShieldCheck, Chrome } from "lucide-react";
+import { BarChart3, ShieldCheck, Chrome } from "lucide-react";
 import { toast } from "sonner";
 import "@/lib/oauth-tokens"; // Import to trigger token extraction
 
 const Auth = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
 
   useEffect(() => {
     // Check if already logged in
@@ -34,27 +29,6 @@ const Auth = () => {
 
     return () => subscription.unsubscribe();
   }, [navigate]);
-
-  const handlePasswordSignIn = async (event: FormEvent) => {
-    event.preventDefault();
-    setLoading(true);
-    try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-      });
-
-      if (error) {
-        console.error("[Auth] Password sign in error:", error);
-        toast.error("Erreur d'authentification : " + error.message);
-      }
-    } catch (error) {
-      console.error("[Auth] Sign in error:", error);
-      toast.error("Une erreur est survenue lors de la connexion");
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleGoogleSignIn = async () => {
     setLoading(true);
@@ -117,62 +91,15 @@ const Auth = () => {
             Portail <span className="gradient-text">Admin</span>
           </h1>
           <p className="text-muted-foreground">
-            Acces reserve a l'administrateur. Contactez votre admin pour obtenir vos identifiants.
+            Acces reserve a l'administrateur. Connexion via Google uniquement.
           </p>
         </div>
 
-        <form onSubmit={handlePasswordSignIn} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="admin-email">Email</Label>
-            <div className="relative">
-              <Mail className="h-4 w-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
-              <Input
-                id="admin-email"
-                type="email"
-                placeholder="admin@exemple.com"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                disabled={loading}
-                className="pl-10"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="admin-password">Mot de passe</Label>
-            <div className="relative">
-              <Lock className="h-4 w-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
-              <Input
-                id="admin-password"
-                type="password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                disabled={loading}
-                className="pl-10"
-              />
-            </div>
-          </div>
-
-          <Button
-            type="submit"
-            disabled={loading || !email || !password}
-            className="w-full h-12 gap-2"
-          >
-            <BarChart3 className="h-5 w-5" />
-            {loading ? "Connexion..." : "Se connecter"}
-          </Button>
-        </form>
-
         <div className="mt-6 space-y-3">
-          <div className="text-xs text-muted-foreground text-center">
-            Connexion admin via Google (reservee).
-          </div>
           <Button
             type="button"
             onClick={handleGoogleSignIn}
             disabled={loading}
-            variant="outline"
             className="w-full h-12 gap-2"
           >
             <Chrome className="h-5 w-5" />
@@ -180,7 +107,7 @@ const Auth = () => {
           </Button>
           <div className="p-4 rounded-lg bg-muted/30 border border-border/50">
             <p className="text-xs text-muted-foreground text-center">
-              Vos identifiants sont fournis par l'administrateur. Si vous ne les avez pas, contactez-le.
+              L'acces est reserve a l'administrateur. Utilisez le compte Google autorise.
             </p>
           </div>
         </div>
