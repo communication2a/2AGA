@@ -197,7 +197,7 @@ const Index = () => {
     },
   ] : null;
 
-  const isAdmin = user?.email === "communication@2aorganisation.com";
+  const isAdmin = user?.email === "pauline.thibault@2aorganisation.com";
 
   return (
     <div className="min-h-screen bg-background">
@@ -250,6 +250,38 @@ const Index = () => {
           loading={analyticsLoading}
         />
 
+        {isAdmin ? (
+          <div className="mt-6">
+            <AdminConsolePanel
+              goals={goals}
+              goalsLoading={goalsLoading}
+              onSaveGoal={async (metricKey, value) => {
+                if (!selectedSite) {
+                  return;
+                }
+                await upsertGoal({ property_id: selectedSite, metric_key: metricKey, target_value: value });
+              }}
+              onDeleteGoal={async (id) => {
+                await removeGoal(id);
+              }}
+              members={members}
+              membersLoading={membersLoading}
+              onAddMember={async (input) => {
+                if (!selectedSite) {
+                  return;
+                }
+                await addMember({ ...input, property_id: selectedSite });
+              }}
+              onUpdateRole={async (id, role) => {
+                await updateMemberRole(id, role);
+              }}
+              onRemoveMember={async (id) => {
+                await removeMember(id);
+              }}
+            />
+          </div>
+        ) : null}
+
         {/* Metrics Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mt-8">
           {analyticsLoading || !metrics ? (
@@ -288,38 +320,6 @@ const Index = () => {
           <TopPages data={data?.topPages} loading={analyticsLoading} />
           <DeviceBreakdown data={data?.devices} loading={analyticsLoading} />
         </div>
-
-        {isAdmin ? (
-          <div className="mt-6">
-            <AdminConsolePanel
-              goals={goals}
-              goalsLoading={goalsLoading}
-              onSaveGoal={async (metricKey, value) => {
-                if (!selectedSite) {
-                  return;
-                }
-                await upsertGoal({ property_id: selectedSite, metric_key: metricKey, target_value: value });
-              }}
-              onDeleteGoal={async (id) => {
-                await removeGoal(id);
-              }}
-              members={members}
-              membersLoading={membersLoading}
-              onAddMember={async (input) => {
-                if (!selectedSite) {
-                  return;
-                }
-                await addMember({ ...input, property_id: selectedSite });
-              }}
-              onUpdateRole={async (id, role) => {
-                await updateMemberRole(id, role);
-              }}
-              onRemoveMember={async (id) => {
-                await removeMember(id);
-              }}
-            />
-          </div>
-        ) : null}
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-6">
           <CampaignsPanel data={data?.campaigns} loading={analyticsLoading} />
