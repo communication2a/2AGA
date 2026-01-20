@@ -53,6 +53,25 @@ async function fetchSearchConsole(accessToken: string, endpoint: string, body?: 
   return response.json();
 }
 
+async function getUserTokens(
+  supabase: ReturnType<typeof createClient>,
+  userId: string
+) {
+  const { data: profile, error } = await supabase
+    .from("profiles")
+    .select("google_access_token, google_refresh_token")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) {
+    console.error("Error fetching user tokens:", error);
+    return null;
+  }
+  return {
+    accessToken: profile?.google_access_token || null,
+    refreshToken: profile?.google_refresh_token || null,
+  };
+}
+
 async function getOwnerTokens(
   supabase: ReturnType<typeof createClient>,
   userId: string
@@ -137,6 +156,12 @@ serve(async (req) => {
 
     let googleAccessToken = accessToken;
     let googleRefreshToken = refreshToken;
+
+    if (!googleAccessToken || !googleRefreshToken) {
+      const userTokens = await getUserTokens(supabase, user.id);
+      googleAccessToken = googleAccessToken || userTokens?.accessToken || null;
+      googleRefreshToken = googleRefreshToken || userTokens?.refreshToken || null;
+    }
 
     if (googleRefreshToken && !googleAccessToken) {
       googleAccessToken = await refreshAccessToken(googleRefreshToken);
