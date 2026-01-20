@@ -2,3 +2,6 @@ project_id = "updxwaugwjxtmaqvdqea"
 
 [functions.google-search-console]
 verify_jwt = false
+
+[functions.google-analytics]
+verify_jwt = false
