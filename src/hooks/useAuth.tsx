@@ -65,13 +65,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (currentSession.provider_token) {
             console.log("[useAuth] Found provider_token in session, saving...");
             const expiresAt = new Date(Date.now() + 3600 * 1000).toISOString();
-            
+
             setTimeout(async () => {
+              const { data: existingProfile } = await supabase
+                .from("profiles")
+                .select("google_refresh_token")
+                .eq("user_id", currentSession.user.id)
+                .maybeSingle();
+
+              const refreshToken =
+                currentSession.provider_refresh_token || existingProfile?.google_refresh_token || null;
+
               const { error } = await supabase
                 .from("profiles")
                 .update({
                   google_access_token: currentSession.provider_token,
-                  google_refresh_token: currentSession.provider_refresh_token || null,
+                  google_refresh_token: refreshToken,
                   google_token_expires_at: expiresAt,
                 })
                 .eq("user_id", currentSession.user.id);

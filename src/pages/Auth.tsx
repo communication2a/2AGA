@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { BarChart3, Lock, Mail, ShieldCheck } from "lucide-react";
+import { BarChart3, Lock, Mail, ShieldCheck, Chrome } from "lucide-react";
 import { toast } from "sonner";
 import "@/lib/oauth-tokens"; // Import to trigger token extraction
 
@@ -46,6 +46,35 @@ const Auth = () => {
 
       if (error) {
         console.error("[Auth] Password sign in error:", error);
+        toast.error("Erreur d'authentification : " + error.message);
+      }
+    } catch (error) {
+      console.error("[Auth] Sign in error:", error);
+      toast.error("Une erreur est survenue lors de la connexion");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    setLoading(true);
+    try {
+      const redirectUrl = window.location.origin;
+
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: redirectUrl,
+          scopes: "https://www.googleapis.com/auth/analytics.readonly https://www.googleapis.com/auth/webmasters.readonly",
+          queryParams: {
+            access_type: "offline",
+            prompt: "consent",
+          },
+        },
+      });
+
+      if (error) {
+        console.error("[Auth] OAuth error:", error);
         toast.error("Erreur d'authentification : " + error.message);
       }
     } catch (error) {
@@ -135,10 +164,25 @@ const Auth = () => {
           </Button>
         </form>
 
-        <div className="mt-6 p-4 rounded-lg bg-muted/30 border border-border/50">
-          <p className="text-xs text-muted-foreground text-center">
-            Vos identifiants sont fournis par l'administrateur. Si vous ne les avez pas, contactez-le.
-          </p>
+        <div className="mt-6 space-y-3">
+          <div className="text-xs text-muted-foreground text-center">
+            Connexion admin via Google (reservee).
+          </div>
+          <Button
+            type="button"
+            onClick={handleGoogleSignIn}
+            disabled={loading}
+            variant="outline"
+            className="w-full h-12 gap-2"
+          >
+            <Chrome className="h-5 w-5" />
+            {loading ? "Connexion..." : "Se connecter avec Google (admin)"}
+          </Button>
+          <div className="p-4 rounded-lg bg-muted/30 border border-border/50">
+            <p className="text-xs text-muted-foreground text-center">
+              Vos identifiants sont fournis par l'administrateur. Si vous ne les avez pas, contactez-le.
+            </p>
+          </div>
         </div>
       </div>
     </div>

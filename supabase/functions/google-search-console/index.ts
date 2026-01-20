@@ -53,6 +53,55 @@ async function fetchSearchConsole(accessToken: string, endpoint: string, body?: 
   return response.json();
 }
 
+async function getOwnerTokens(
+  supabase: ReturnType<typeof createClient>,
+  userId: string
+) {
+  const { data: membershipRows, error } = await supabase
+    .from("site_members")
+    .select("property_id")
+    .eq("user_id", userId)
+    .limit(1);
+  if (error) {
+    console.error("Error fetching membership:", error);
+    return null;
+  }
+  const property = membershipRows?.[0]?.property_id;
+  if (!property) {
+    return null;
+  }
+  const { data: ownerRow, error: ownerError } = await supabase
+    .from("site_members")
+    .select("user_id")
+    .eq("property_id", property)
+    .eq("role", "owner")
+    .maybeSingle();
+  if (ownerError) {
+    console.error("Error fetching owner:", ownerError);
+    return null;
+  }
+
+  const ownerUserId = ownerRow?.user_id;
+  if (!ownerUserId) {
+    return null;
+  }
+
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("google_access_token, google_refresh_token")
+    .eq("user_id", ownerUserId)
+    .maybeSingle();
+  if (profileError) {
+    console.error("Error fetching owner tokens:", profileError);
+    return null;
+  }
+
+  return {
+    accessToken: profile?.google_access_token || null,
+    refreshToken: profile?.google_refresh_token || null,
+  };
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -87,9 +136,19 @@ serve(async (req) => {
     console.log(`Processing action: ${action} for user: ${user.id}`);
 
     let googleAccessToken = accessToken;
+    let googleRefreshToken = refreshToken;
 
-    if (refreshToken && !googleAccessToken) {
-      googleAccessToken = await refreshAccessToken(refreshToken);
+    if (googleRefreshToken && !googleAccessToken) {
+      googleAccessToken = await refreshAccessToken(googleRefreshToken);
+    }
+
+    if (!googleAccessToken) {
+      const ownerTokens = await getOwnerTokens(supabase, user.id);
+      googleAccessToken = ownerTokens?.accessToken || null;
+      googleRefreshToken = ownerTokens?.refreshToken || null;
+      if (googleRefreshToken && !googleAccessToken) {
+        googleAccessToken = await refreshAccessToken(googleRefreshToken);
+      }
     }
 
     if (!googleAccessToken) {
