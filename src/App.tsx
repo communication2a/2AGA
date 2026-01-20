@@ -8,6 +8,7 @@ import { ProtectedRoute, PublicRoute } from "@/components/auth/ProtectedRoute";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
+import InstagramCallback from "./pages/InstagramCallback";
 
 const queryClient = new QueryClient();
 
@@ -33,6 +34,14 @@ const App = () => (
                 <PublicRoute>
                   <Auth />
                 </PublicRoute>
+              )}
+            />
+            <Route
+              path="/instagram"
+              element={(
+                <ProtectedRoute>
+                  <InstagramCallback />
+                </ProtectedRoute>
               )}
             />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

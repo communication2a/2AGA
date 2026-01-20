@@ -1,4 +1,4 @@
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
+import { PieChart, Pie, Cell, Legend, ResponsiveContainer, Tooltip } from "recharts";
 import { Skeleton } from "@/components/ui/skeleton";
 
 interface TrafficSource {
@@ -63,6 +63,7 @@ export function TrafficSources({ data, loading }: TrafficSourcesProps) {
                 outerRadius={80}
                 paddingAngle={3}
                 dataKey="value"
+                nameKey="name"
               >
                 {chartData.map((entry, index) => (
                   <Cell key={`cell-${index}`} fill={entry.color} />
@@ -75,6 +76,11 @@ export function TrafficSources({ data, loading }: TrafficSourcesProps) {
                   borderRadius: '8px',
                 }}
                 formatter={(value: number) => [`${value}%`, '']}
+              />
+              <Legend
+                verticalAlign="bottom"
+                iconType="circle"
+                wrapperStyle={{ color: "hsl(215, 20%, 55%)", fontSize: 12 }}
               />
             </PieChart>
           </ResponsiveContainer>

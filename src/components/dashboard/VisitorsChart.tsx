@@ -1,5 +1,5 @@
 import { useMemo, useRef } from "react";
-import { Area, ComposedChart, ResponsiveContainer, Scatter, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, ComposedChart, Legend, ResponsiveContainer, Scatter, Tooltip, XAxis, YAxis } from "recharts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -100,7 +100,7 @@ export function VisitorsChart({
       
       <div ref={chartRef} className="h-[300px] w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={mergedData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+          <ComposedChart data={mergedData} margin={{ top: 10, right: 10, left: 0, bottom: 16 }}>
             <defs>
               <linearGradient id="visitorsGradient" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="hsl(186, 100%, 50%)" stopOpacity={0.4} />
@@ -143,6 +143,12 @@ export function VisitorsChart({
             />
             <Tooltip 
               content={(props) => renderTooltip(props, formatLabel)}
+            />
+            <Legend
+              verticalAlign="bottom"
+              height={24}
+              iconType="circle"
+              wrapperStyle={{ color: "hsl(215, 20%, 55%)", fontSize: 12 }}
             />
             <Area
               type="monotone"
@@ -194,17 +200,6 @@ export function VisitorsChart({
             />
           </ComposedChart>
         </ResponsiveContainer>
-      </div>
-
-      <div className="flex items-center gap-6 mt-4">
-        <div className="flex items-center gap-2">
-          <div className="w-3 h-3 rounded-full bg-primary" />
-          <span className="text-sm text-muted-foreground">Visiteurs</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="w-3 h-3 rounded-full bg-accent" />
-          <span className="text-sm text-muted-foreground">Pages vues</span>
-        </div>
       </div>
     </div>
   );

@@ -11,3 +11,9 @@ verify_jwt = false
 
 [functions.admin-ensure-owner]
 verify_jwt = false
+
+[functions.instagram-auth]
+verify_jwt = false
+
+[functions.instagram-insights]
+verify_jwt = false

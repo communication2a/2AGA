@@ -4,6 +4,7 @@ import { Users, Eye, Clock, MousePointerClick, LogOut, Activity } from "lucide-r
 import { useAuth } from "@/hooks/useAuth";
 import { useGoogleAnalytics } from "@/hooks/useGoogleAnalytics";
 import { useSearchConsole } from "@/hooks/useSearchConsole";
+import { useInstagramInsights } from "@/hooks/useInstagramInsights";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { VisitorsChart } from "@/components/dashboard/VisitorsChart";
@@ -11,6 +12,7 @@ import { TrafficSources } from "@/components/dashboard/TrafficSources";
 import { TopPages } from "@/components/dashboard/TopPages";
 import { DeviceBreakdown } from "@/components/dashboard/DeviceBreakdown";
 import { SearchConsolePanel } from "@/components/dashboard/SearchConsolePanel";
+import { InstagramPanel } from "@/components/dashboard/InstagramPanel";
 import { CampaignsPanel } from "@/components/dashboard/CampaignsPanel";
 import { CountriesPanel } from "@/components/dashboard/CountriesPanel";
 import { EventsPanel } from "@/components/dashboard/EventsPanel";
@@ -27,6 +29,7 @@ const Index = () => {
   const { user, signOut } = useAuth();
   const { loading: analyticsLoading, accounts, data, fetchAccounts, fetchAnalyticsData } = useGoogleAnalytics();
   const { loading: searchLoading, sites: searchSites, data: searchData, fetchSites, fetchSearchAnalytics } = useSearchConsole();
+  const { loading: instagramLoading, summary: instagramSummary, fetchSummary: fetchInstagramSummary } = useInstagramInsights();
   const {
     loading: seoLoading,
     entries: seoEntries,
@@ -123,6 +126,13 @@ const Index = () => {
       fetchEntries(selectedSite, dates.start, dates.end);
     }
   }, [selectedSite, dateRange, fetchEntries]);
+
+  useEffect(() => {
+    if (selectedSite) {
+      const dates = getDateRangeIso(dateRange);
+      fetchInstagramSummary(dates.start, dates.end, selectedSite);
+    }
+  }, [selectedSite, dateRange, fetchInstagramSummary]);
 
   const handleSignOut = async () => {
     await signOut();
@@ -377,6 +387,10 @@ const Index = () => {
           onSiteChange={handleSearchSiteChange}
           data={searchData}
         />
+
+        <div className="mt-6">
+          <InstagramPanel loading={instagramLoading} summary={instagramSummary} />
+        </div>
 
         {/* Footer */}
         <footer className="mt-12 pt-8 border-t border-border text-center text-sm text-muted-foreground opacity-0 animate-fade-in" style={{ animationDelay: "800ms" }}>

@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { ShieldCheck, Link2, AlertTriangle } from "lucide-react";
+import { ShieldCheck, Link2, AlertTriangle, Instagram } from "lucide-react";
 import { KpiGoalsPanel } from "@/components/dashboard/KpiGoalsPanel";
 import { AccessPanel } from "@/components/dashboard/AccessPanel";
 import type { KpiGoal } from "@/hooks/useKpiGoals";
@@ -37,7 +37,9 @@ export function AdminConsolePanel({
   ownerId,
 }: AdminConsolePanelProps) {
   const [linking, setLinking] = useState(false);
+  const [instaLinking, setInstaLinking] = useState(false);
   const [connectedEmail, setConnectedEmail] = useState<string | null>(null);
+  const [instagramUsername, setInstagramUsername] = useState<string | null>(null);
   const [loadingProfile, setLoadingProfile] = useState(true);
 
   useEffect(() => {
@@ -52,7 +54,7 @@ export function AdminConsolePanel({
       }
       const { data, error } = await supabase
         .from("profiles")
-        .select("email, google_access_token")
+        .select("email, google_access_token, instagram_username")
         .eq("user_id", userId)
         .maybeSingle();
 
@@ -65,6 +67,7 @@ export function AdminConsolePanel({
       } else {
         setConnectedEmail(null);
       }
+      setInstagramUsername(data?.instagram_username || null);
       setLoadingProfile(false);
     };
 
@@ -107,6 +110,34 @@ export function AdminConsolePanel({
     }
   };
 
+  const handleInstagramConnect = () => {
+    if (instagramUsername) {
+      toast.message("Instagram deja connecte.");
+      return;
+    }
+
+    const appId = import.meta.env.VITE_META_APP_ID;
+    if (!appId) {
+      toast.error("META App ID manquant.");
+      return;
+    }
+
+    setInstaLinking(true);
+    const redirectUri = `${window.location.origin}/instagram`;
+    const scope = [
+      "instagram_basic",
+      "instagram_manage_insights",
+      "pages_read_engagement",
+      "pages_show_list",
+    ].join(",");
+    const url =
+      `https://www.facebook.com/v19.0/dialog/oauth?client_id=${encodeURIComponent(appId)}` +
+      `&redirect_uri=${encodeURIComponent(redirectUri)}` +
+      `&scope=${encodeURIComponent(scope)}` +
+      `&response_type=code&state=instagram`;
+    window.location.href = url;
+  };
+
   return (
     <div className="card-glass p-6 opacity-0 animate-slide-up" style={{ animationDelay: "700ms" }}>
       <div className="mb-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
@@ -125,6 +156,7 @@ export function AdminConsolePanel({
       <Tabs defaultValue="google" className="w-full">
         <TabsList className="bg-secondary/60">
           <TabsTrigger value="google">Acces Google</TabsTrigger>
+          <TabsTrigger value="instagram">Instagram</TabsTrigger>
           <TabsTrigger value="kpi">Objectifs KPI</TabsTrigger>
           <TabsTrigger value="team">Equipe</TabsTrigger>
         </TabsList>
@@ -159,6 +191,41 @@ export function AdminConsolePanel({
               <Button onClick={handleLinkGoogle} disabled={linking} className="gap-2">
                 <Link2 className="h-4 w-4" />
                 {linking ? "Connexion..." : "Entrer avec Google"}
+              </Button>
+            </div>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="instagram" className="mt-4">
+          <div className="rounded-lg border border-border/60 p-4 bg-secondary/20">
+            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+              <div>
+                <div className="text-sm font-semibold text-foreground">Connexion Instagram</div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Connectez le compte Instagram Business pour activer les statistiques.
+                </p>
+              </div>
+              {loadingProfile ? (
+                <Skeleton className="h-10 w-32 bg-secondary" />
+              ) : instagramUsername ? (
+                <Badge variant="secondary" className="gap-2">
+                  <Instagram className="h-4 w-4" />
+                  @{instagramUsername}
+                </Badge>
+              ) : (
+                <Badge variant="outline" className="gap-2 text-muted-foreground">
+                  <AlertTriangle className="h-4 w-4" />
+                  Non connecte
+                </Badge>
+              )}
+            </div>
+            <div className="mt-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+              <div className="text-xs text-muted-foreground">
+                Seul l'administrateur connecte Instagram. Les membres voient les memes donnees.
+              </div>
+              <Button onClick={handleInstagramConnect} disabled={instaLinking} className="gap-2">
+                <Instagram className="h-4 w-4" />
+                {instaLinking ? "Connexion..." : "Connecter Instagram"}
               </Button>
             </div>
           </div>

@@ -51,6 +51,11 @@ export type Database = {
           google_refresh_token: string | null
           google_token_expires_at: string | null
           id: string
+          instagram_access_token: string | null
+          instagram_page_id: string | null
+          instagram_token_expires_at: string | null
+          instagram_user_id: string | null
+          instagram_username: string | null
           updated_at: string
           user_id: string
         }
@@ -63,6 +68,11 @@ export type Database = {
           google_refresh_token?: string | null
           google_token_expires_at?: string | null
           id?: string
+          instagram_access_token?: string | null
+          instagram_page_id?: string | null
+          instagram_token_expires_at?: string | null
+          instagram_user_id?: string | null
+          instagram_username?: string | null
           updated_at?: string
           user_id: string
         }
@@ -75,6 +85,11 @@ export type Database = {
           google_refresh_token?: string | null
           google_token_expires_at?: string | null
           id?: string
+          instagram_access_token?: string | null
+          instagram_page_id?: string | null
+          instagram_token_expires_at?: string | null
+          instagram_user_id?: string | null
+          instagram_username?: string | null
           updated_at?: string
           user_id?: string
         }
