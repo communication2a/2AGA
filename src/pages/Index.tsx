@@ -155,6 +155,7 @@ const Index = () => {
     map[goal.metric_key] = goal.target_value;
     return map;
   }, {} as Record<string, number>);
+  const ownerId = members?.find((member) => member.role === "owner")?.id || null;
   const metrics = data ? [
     {
       title: "Visiteurs",
@@ -287,6 +288,7 @@ const Index = () => {
               }}
               members={members}
               membersLoading={membersLoading}
+              ownerId={ownerId}
               onAddMember={async (input) => {
                 if (!selectedSite) {
                   return;

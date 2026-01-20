@@ -21,6 +21,7 @@ interface AdminConsolePanelProps {
   onAddMember: (input: { email: string; password: string; role: string }) => Promise<void>;
   onUpdateRole: (id: string, role: string) => Promise<void>;
   onRemoveMember: (id: string) => Promise<void>;
+  ownerId?: string | null;
 }
 
 export function AdminConsolePanel({
@@ -33,6 +34,7 @@ export function AdminConsolePanel({
   onAddMember,
   onUpdateRole,
   onRemoveMember,
+  ownerId,
 }: AdminConsolePanelProps) {
   const [linking, setLinking] = useState(false);
   const [connectedEmail, setConnectedEmail] = useState<string | null>(null);
@@ -180,6 +182,7 @@ export function AdminConsolePanel({
             onUpdateRole={onUpdateRole}
             onRemove={onRemoveMember}
             embedded
+            ownerId={ownerId}
           />
         </TabsContent>
       </Tabs>

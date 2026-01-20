@@ -95,10 +95,6 @@ export function useGoogleAnalytics() {
   const callAnalyticsApi = async (action: string, params: object = {}) => {
     const { accessToken, refreshToken } = await getTokensFromDb();
     
-    if (!accessToken && !refreshToken) {
-      throw new Error("Pas d'acces a Google Analytics. Veuillez vous reconnecter.");
-    }
-
     const { data: sessionData } = await supabase.auth.getSession();
     if (!sessionData.session) {
       throw new Error("Non autorise");

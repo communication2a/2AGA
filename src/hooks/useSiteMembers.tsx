@@ -124,6 +124,14 @@ export function useSiteMembers() {
   const updateMemberRole = useCallback(async (id: string, role: string) => {
     setLoading(true);
     try {
+      if (role === "owner") {
+        const existingOwner = members.find((member) => member.role === "owner" && member.id !== id);
+        if (existingOwner) {
+          toast.error("Un seul owner est autorise.");
+          return null;
+        }
+      }
+
       const { data, error } = await supabase
         .from("site_members")
         .update({ role })
@@ -150,6 +158,12 @@ export function useSiteMembers() {
   const removeMember = useCallback(async (id: string) => {
     setLoading(true);
     try {
+      const current = members.find((member) => member.id === id);
+      if (current?.role === "owner") {
+        toast.error("Impossible de supprimer l'owner.");
+        return false;
+      }
+
       const { error } = await supabase
         .from("site_members")
         .delete()

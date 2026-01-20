@@ -20,6 +20,7 @@ interface AccessPanelProps {
   onUpdateRole: (id: string, role: string) => Promise<void>;
   onRemove: (id: string) => Promise<void>;
   embedded?: boolean;
+  ownerId?: string | null;
 }
 
 export function AccessPanel({
@@ -29,11 +30,13 @@ export function AccessPanel({
   onUpdateRole,
   onRemove,
   embedded = false,
+  ownerId = null,
 }: AccessPanelProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState("viewer");
 
+  const hasOwner = Boolean(ownerId);
   const canAdd = email.trim().length > 0 && password.trim().length > 5 && !loading;
 
   return (
@@ -75,7 +78,11 @@ export function AccessPanel({
             </SelectTrigger>
             <SelectContent>
               {ROLES.map((item) => (
-                <SelectItem key={item.value} value={item.value}>
+                <SelectItem
+                  key={item.value}
+                  value={item.value}
+                  disabled={item.value === "owner" && hasOwner}
+                >
                   {item.label}
                 </SelectItem>
               ))}
@@ -121,13 +128,22 @@ export function AccessPanel({
                     </SelectTrigger>
                     <SelectContent>
                       {ROLES.map((item) => (
-                        <SelectItem key={item.value} value={item.value}>
+                        <SelectItem
+                          key={item.value}
+                          value={item.value}
+                          disabled={item.value === "owner" && member.id !== ownerId && hasOwner}
+                        >
                           {item.label}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
-                  <Button variant="ghost" size="icon" onClick={() => onRemove(member.id)}>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => onRemove(member.id)}
+                    disabled={member.role === "owner"}
+                  >
                     <Trash2 className="h-4 w-4 text-destructive" />
                   </Button>
                 </div>

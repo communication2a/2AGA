@@ -52,6 +52,22 @@ serve(async (req) => {
       });
     }
 
+    if (role === "owner") {
+      const { data: ownerRow } = await supabase
+        .from("site_members")
+        .select("id")
+        .eq("property_id", propertyId)
+        .eq("role", "owner")
+        .maybeSingle();
+
+      if (ownerRow) {
+        return new Response(JSON.stringify({ error: "Owner already exists" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    }
+
     const { data: ownerRow, error: ownerError } = await supabase
       .from("site_members")
       .select("id")
