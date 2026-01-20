@@ -18,7 +18,7 @@ interface AdminConsolePanelProps {
   onDeleteGoal: (id: string) => Promise<void>;
   members?: SiteMember[];
   membersLoading?: boolean;
-  onAddMember: (input: { user_id: string; role: string }) => Promise<void>;
+  onAddMember: (input: { email: string; password: string; role: string }) => Promise<void>;
   onUpdateRole: (id: string, role: string) => Promise<void>;
   onRemoveMember: (id: string) => Promise<void>;
 }
@@ -70,10 +70,14 @@ export function AdminConsolePanel({
   }, []);
 
   const handleLinkGoogle = async () => {
+    if (connectedEmail) {
+      toast.message("Google deja connecte.");
+      return;
+    }
+
     setLinking(true);
     try {
       const redirectUrl = window.location.origin;
-      const auth = supabase.auth as any;
       const runOAuth = async () => {
         const { error } = await supabase.auth.signInWithOAuth({
           provider: "google",
@@ -91,26 +95,6 @@ export function AdminConsolePanel({
           throw error;
         }
       };
-
-      if (typeof auth.linkIdentity === "function") {
-        const { error } = await auth.linkIdentity({
-          provider: "google",
-          options: {
-            redirectTo: redirectUrl,
-            scopes:
-              "https://www.googleapis.com/auth/analytics.readonly https://www.googleapis.com/auth/webmasters.readonly",
-          },
-        });
-        if (error) {
-          if (String(error.message || "").includes("Manual linking is disabled")) {
-            toast.message("Lien Google desactive, redirection vers la connexion Google.");
-            await runOAuth();
-            return;
-          }
-          throw error;
-        }
-        return;
-      }
 
       await runOAuth();
     } catch (error: unknown) {

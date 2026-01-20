@@ -7,11 +7,13 @@ export interface SiteMember {
   property_id: string;
   user_id: string;
   role: string;
+  email?: string | null;
 }
 
 interface AddMemberInput {
   property_id: string;
-  user_id: string;
+  email: string;
+  password: string;
   role: string;
 }
 
@@ -19,12 +21,19 @@ export function useSiteMembers() {
   const [loading, setLoading] = useState(false);
   const [members, setMembers] = useState<SiteMember[]>([]);
 
+  const shouldSuppressError = (error: unknown) => {
+    if (!error || typeof error !== "object") return false;
+    const code = (error as { code?: string }).code;
+    const message = (error as { message?: string }).message || "";
+    return code === "42501" || message.includes("row-level security");
+  };
+
   const fetchMembers = useCallback(async (propertyId: string) => {
     setLoading(true);
     try {
       const { data, error } = await supabase
         .from("site_members")
-        .select("id, property_id, user_id, role")
+        .select("id, property_id, user_id, role, email")
         .eq("property_id", propertyId)
         .order("created_at", { ascending: true });
 
@@ -37,7 +46,9 @@ export function useSiteMembers() {
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : "Erreur inconnue";
       console.error("Error fetching site members:", error);
-      toast.error("Erreur de chargement des acces : " + message);
+      if (!shouldSuppressError(error)) {
+        toast.error("Erreur de chargement des acces : " + message);
+      }
       return [];
     } finally {
       setLoading(false);
@@ -67,7 +78,7 @@ export function useSiteMembers() {
       const { data, error } = await supabase
         .from("site_members")
         .insert({ property_id: propertyId, user_id: userId, role: "owner" })
-        .select("id, property_id, user_id, role")
+        .select("id, property_id, user_id, role, email")
         .single();
 
       if (error) {
@@ -79,7 +90,9 @@ export function useSiteMembers() {
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : "Erreur inconnue";
       console.error("Error ensuring owner membership:", error);
-      toast.error("Erreur d'initialisation des acces : " + message);
+      if (!shouldSuppressError(error)) {
+        toast.error("Erreur d'initialisation des acces : " + message);
+      }
       return null;
     } finally {
       setLoading(false);
@@ -89,18 +102,25 @@ export function useSiteMembers() {
   const addMember = useCallback(async (input: AddMemberInput) => {
     setLoading(true);
     try {
-      const { data, error } = await supabase
-        .from("site_members")
-        .insert(input)
-        .select("id, property_id, user_id, role")
-        .single();
+      const { data, error } = await supabase.functions.invoke("admin-create-member", {
+        body: {
+          propertyId: input.property_id,
+          email: input.email,
+          password: input.password,
+          role: input.role,
+        },
+      });
 
       if (error) {
         throw error;
       }
 
-      setMembers((prev) => [...prev, data]);
-      return data;
+      const membership = data?.membership;
+      if (membership) {
+        setMembers((prev) => [...prev, membership]);
+        return membership;
+      }
+      return null;
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : "Erreur inconnue";
       console.error("Error adding member:", error);
@@ -118,7 +138,7 @@ export function useSiteMembers() {
         .from("site_members")
         .update({ role })
         .eq("id", id)
-        .select("id, property_id, user_id, role")
+        .select("id, property_id, user_id, role, email")
         .single();
 
       if (error) {

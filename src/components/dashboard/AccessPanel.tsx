@@ -16,7 +16,7 @@ const ROLES = [
 interface AccessPanelProps {
   members?: SiteMember[];
   loading?: boolean;
-  onAdd: (input: { user_id: string; role: string }) => Promise<void>;
+  onAdd: (input: { email: string; password: string; role: string }) => Promise<void>;
   onUpdateRole: (id: string, role: string) => Promise<void>;
   onRemove: (id: string) => Promise<void>;
   embedded?: boolean;
@@ -30,28 +30,40 @@ export function AccessPanel({
   onRemove,
   embedded = false,
 }: AccessPanelProps) {
-  const [userId, setUserId] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [role, setRole] = useState("viewer");
 
-  const canAdd = userId.trim().length > 0 && !loading;
+  const canAdd = email.trim().length > 0 && password.trim().length > 5 && !loading;
 
   return (
     <div className={embedded ? "" : "card-glass p-6 opacity-0 animate-slide-up"} style={{ animationDelay: "700ms" }}>
       <div className="mb-6">
         <h3 className="text-lg font-semibold text-foreground">Acces & roles</h3>
         <p className="text-sm text-muted-foreground">
-          Ajoutez un membre par ID utilisateur (Supabase) et choisissez son role.
+          Ajoutez un membre par email avec un mot de passe defini et choisissez son role.
         </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
         <div className="space-y-2 md:col-span-2">
-          <Label htmlFor="member-id">User ID</Label>
+          <Label htmlFor="member-email">Email</Label>
           <Input
-            id="member-id"
-            placeholder="UUID utilisateur"
-            value={userId}
-            onChange={(event) => setUserId(event.target.value)}
+            id="member-email"
+            placeholder="email@exemple.com"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            disabled={loading}
+          />
+        </div>
+        <div className="space-y-2 md:col-span-1">
+          <Label htmlFor="member-password">Mot de passe</Label>
+          <Input
+            id="member-password"
+            type="password"
+            placeholder="Min. 6 caracteres"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
             disabled={loading}
           />
         </div>
@@ -72,8 +84,9 @@ export function AccessPanel({
         </div>
         <Button
           onClick={async () => {
-            await onAdd({ user_id: userId.trim(), role });
-            setUserId("");
+            await onAdd({ email: email.trim(), password, role });
+            setEmail("");
+            setPassword("");
             setRole("viewer");
           }}
           disabled={!canAdd}
@@ -98,7 +111,7 @@ export function AccessPanel({
                 className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between rounded-lg border border-border/60 p-3"
               >
                 <div className="text-sm text-foreground">
-                  <div className="font-medium">{member.user_id}</div>
+                  <div className="font-medium">{member.email || member.user_id}</div>
                   <div className="text-xs text-muted-foreground">{member.role}</div>
                 </div>
                 <div className="flex items-center gap-2">

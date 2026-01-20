@@ -90,6 +90,13 @@ export function useSearchConsole() {
     return response.data;
   };
 
+  const shouldSuppressToast = (message: string) => {
+    return (
+      message.includes("Search Console API error") ||
+      message.includes("Edge Function returned a non-2xx status code")
+    );
+  };
+
   const fetchSites = useCallback(async () => {
     setLoading(true);
     try {
@@ -100,7 +107,9 @@ export function useSearchConsole() {
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : "Erreur inconnue";
       console.error("Error fetching search console sites:", error);
-      toast.error("Erreur de chargement des sites : " + message);
+      if (!shouldSuppressToast(message)) {
+        toast.error("Erreur de chargement des sites : " + message);
+      }
       return [];
     } finally {
       setLoading(false);
@@ -162,7 +171,9 @@ export function useSearchConsole() {
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : "Erreur inconnue";
       console.error("Error fetching search analytics:", error);
-      toast.error("Erreur de chargement des donnees : " + message);
+      if (!shouldSuppressToast(message)) {
+        toast.error("Erreur de chargement des donnees : " + message);
+      }
       return null;
     } finally {
       setLoading(false);

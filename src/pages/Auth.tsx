@@ -9,6 +9,8 @@ import "@/lib/oauth-tokens"; // Import to trigger token extraction
 const Auth = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
 
   useEffect(() => {
     // Check if already logged in
@@ -59,6 +61,26 @@ const Auth = () => {
     }
   };
 
+  const handlePasswordSignIn = async () => {
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+
+      if (error) {
+        console.error("[Auth] Password sign in error:", error);
+        toast.error("Identifiants invalides.");
+      }
+    } catch (error) {
+      console.error("[Auth] Password sign in error:", error);
+      toast.error("Une erreur est survenue lors de la connexion");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
       {/* Background effects */}
@@ -91,7 +113,7 @@ const Auth = () => {
             Portail <span className="gradient-text">Admin</span>
           </h1>
           <p className="text-muted-foreground">
-            Acces reserve a l'administrateur. Connexion via Google uniquement.
+            Admin via Google. Membres via email et mot de passe fournis par l'administrateur.
           </p>
         </div>
 
@@ -110,6 +132,41 @@ const Auth = () => {
               L'acces est reserve a l'administrateur. Utilisez le compte Google autorise.
             </p>
           </div>
+        </div>
+
+        <div className="mt-6 border-t border-border/50 pt-6 space-y-3">
+          <div className="text-sm font-semibold text-foreground">Connexion membre</div>
+          <div className="space-y-2">
+            <label className="text-xs text-muted-foreground" htmlFor="member-email">Email</label>
+            <input
+              id="member-email"
+              className="w-full h-11 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+              placeholder="email@exemple.com"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              disabled={loading}
+            />
+          </div>
+          <div className="space-y-2">
+            <label className="text-xs text-muted-foreground" htmlFor="member-password">Mot de passe</label>
+            <input
+              id="member-password"
+              type="password"
+              className="w-full h-11 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+              placeholder="Votre mot de passe"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              disabled={loading}
+            />
+          </div>
+          <Button
+            type="button"
+            onClick={handlePasswordSignIn}
+            disabled={loading || !email.trim() || password.length < 6}
+            className="w-full h-11"
+          >
+            {loading ? "Connexion..." : "Se connecter"}
+          </Button>
         </div>
       </div>
     </div>
