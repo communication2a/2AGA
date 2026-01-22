@@ -89,11 +89,17 @@ serve(async (req) => {
     let pageId = null;
     let igUserId = null;
     let igUsername = null;
+    const checkedPages: Array<{ id: string; name?: string; hasInstagram: boolean }> = [];
 
     for (const page of pages) {
       const pageInfo = await fetchJson(
         `https://graph.facebook.com/v19.0/${page.id}?fields=instagram_business_account{name,username,profile_picture_url,followers_count,media_count}&access_token=${encodeURIComponent(longToken)}`
       );
+      checkedPages.push({
+        id: page.id,
+        name: page.name,
+        hasInstagram: Boolean(pageInfo?.instagram_business_account?.id),
+      });
       if (pageInfo?.instagram_business_account?.id) {
         igAccount = pageInfo.instagram_business_account;
         pageId = page.id;
@@ -104,7 +110,7 @@ serve(async (req) => {
     }
 
     if (!igUserId) {
-      return new Response(JSON.stringify({ error: "No Instagram business account found" }), {
+      return new Response(JSON.stringify({ error: "No Instagram business account found", pages: checkedPages }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
