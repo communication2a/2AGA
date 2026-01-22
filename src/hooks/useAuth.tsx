@@ -24,6 +24,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const handleOAuthRedirect = async () => {
       const url = new URL(window.location.href);
       const code = url.searchParams.get("code");
+      const state = url.searchParams.get("state");
       const error = url.searchParams.get("error");
       const errorDescription = url.searchParams.get("error_description");
 
@@ -33,6 +34,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       if (!code) return;
+      if (state === "instagram") {
+        // Instagram OAuth code is handled by /instagram callback, not Supabase.
+        return;
+      }
 
       try {
         const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
@@ -41,6 +46,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       } finally {
         url.searchParams.delete("code");
+        url.searchParams.delete("state");
         url.searchParams.delete("error");
         url.searchParams.delete("error_description");
         window.history.replaceState(null, document.title, url.toString());

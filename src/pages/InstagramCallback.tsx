@@ -20,6 +20,13 @@ export default function InstagramCallback() {
         return;
       }
 
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (!sessionData.session) {
+        toast.error("Connexion requise avant d'associer Instagram.");
+        navigate("/auth");
+        return;
+      }
+
       if (!code) {
         toast.error("Code Instagram manquant.");
         navigate("/");
