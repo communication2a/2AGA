@@ -35,22 +35,6 @@ export function VisitorsChart({
   showComparison = false,
   onToggleComparison,
 }: VisitorsChartProps) {
-  // All hooks must be called before any conditional returns
-  const chartRef = useRef<HTMLDivElement | null>(null);
-  const chartData = useMemo(
-    () => data ? aggregateChartData(data, dateRange, events) : [],
-    [data, dateRange, events]
-  );
-  const compareSeries = useMemo(
-    () => buildCompareSeries(chartData, compareData || [], dateRange),
-    [chartData, compareData, dateRange]
-  );
-  const mergedData = useMemo(
-    () => mergeCompareSeries(chartData, compareSeries),
-    [chartData, compareSeries]
-  );
-  const formatLabel = (value: string) => formatChartDate(value, dateRange);
-
   if (loading || !data) {
     return (
       <div className="card-glass p-6 opacity-0 animate-slide-up" style={{ animationDelay: "400ms" }}>
@@ -62,6 +46,21 @@ export function VisitorsChart({
       </div>
     );
   }
+
+  const chartRef = useRef<HTMLDivElement | null>(null);
+  const chartData = useMemo(
+    () => aggregateChartData(data, dateRange, events),
+    [data, dateRange, events]
+  );
+  const compareSeries = useMemo(
+    () => buildCompareSeries(chartData, compareData || [], dateRange),
+    [chartData, compareData, dateRange]
+  );
+  const mergedData = useMemo(
+    () => mergeCompareSeries(chartData, compareSeries),
+    [chartData, compareSeries]
+  );
+  const formatLabel = (value: string) => formatChartDate(value, dateRange);
 
   return (
     <div className="card-glass p-6 opacity-0 animate-slide-up" style={{ animationDelay: "400ms" }}>
@@ -356,22 +355,8 @@ function mergeCompareSeries(
   });
 }
 
-interface TooltipPayloadItem {
-  dataKey: string;
-  value: number;
-  payload?: {
-    eventTitles?: string[];
-  };
-}
-
-interface TooltipProps {
-  active?: boolean;
-  payload?: TooltipPayloadItem[];
-  label?: string;
-}
-
 function renderTooltip(
-  props: TooltipProps,
+  props: any,
   formatLabel: (value: string) => string
 ) {
   const { active, payload, label } = props;
@@ -380,10 +365,10 @@ function renderTooltip(
   }
 
   const entry = payload[0]?.payload;
-  const visitors = payload.find((item) => item.dataKey === "visitors")?.value;
-  const pageViews = payload.find((item) => item.dataKey === "pageViews")?.value;
-  const compareVisitors = payload.find((item) => item.dataKey === "compareVisitors")?.value;
-  const comparePageViews = payload.find((item) => item.dataKey === "comparePageViews")?.value;
+  const visitors = payload.find((item: any) => item.dataKey === "visitors")?.value;
+  const pageViews = payload.find((item: any) => item.dataKey === "pageViews")?.value;
+  const compareVisitors = payload.find((item: any) => item.dataKey === "compareVisitors")?.value;
+  const comparePageViews = payload.find((item: any) => item.dataKey === "comparePageViews")?.value;
   const eventTitles: string[] = entry?.eventTitles || [];
 
   return (
@@ -418,15 +403,7 @@ function renderTooltip(
   );
 }
 
-interface EventMarkerProps {
-  cx?: number;
-  cy?: number;
-  payload?: {
-    eventCount?: number;
-  };
-}
-
-function EventMarker(props: EventMarkerProps) {
+function EventMarker(props: any) {
   const { cx, cy, payload } = props;
   if (!payload?.eventCount) {
     return null;
@@ -452,16 +429,7 @@ function EventMarker(props: EventMarkerProps) {
   );
 }
 
-interface ChartDataExport {
-  date: string;
-  visitors: number;
-  pageViews: number;
-  compareVisitors?: number | null;
-  comparePageViews?: number | null;
-  eventCount?: number;
-}
-
-function exportChartCsv(data: ChartDataExport[]) {
+function exportChartCsv(data: Array<Record<string, any>>) {
   const headers = ["date", "visitors", "pageViews", "compareVisitors", "comparePageViews", "eventCount"];
   const rows = data.map((item) => [
     item.date,

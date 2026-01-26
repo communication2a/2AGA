@@ -63,15 +63,6 @@ interface AnalyticsData {
   }>;
 }
 
-interface AnalyticsReportRow {
-  dimensionValues: Array<{ value: string }>;
-  metricValues: Array<{ value: string }>;
-}
-
-interface AnalyticsReportData {
-  rows?: AnalyticsReportRow[];
-}
-
 export function useGoogleAnalytics() {
   const [loading, setLoading] = useState(false);
   const [accounts, setAccounts] = useState<AnalyticsAccount[]>([]);
@@ -101,9 +92,9 @@ export function useGoogleAnalytics() {
     };
   };
 
-  const callAnalyticsApi = useCallback(async (action: string, params: object = {}) => {
+  const callAnalyticsApi = async (action: string, params: object = {}) => {
     const { accessToken, refreshToken } = await getTokensFromDb();
-
+    
     const { data: sessionData } = await supabase.auth.getSession();
     if (!sessionData.session) {
       throw new Error("Non autorise");
@@ -120,7 +111,7 @@ export function useGoogleAnalytics() {
     });
 
     if (response.error) {
-      const context = (response.error as { context?: { body?: string | object } }).context;
+      const context = (response.error as any).context;
       const details = context?.body
         ? typeof context.body === "string"
           ? context.body
@@ -131,7 +122,7 @@ export function useGoogleAnalytics() {
     }
 
     return response.data;
-  }, []);
+  };
 
   const fetchAccounts = useCallback(async () => {
     setLoading(true);
@@ -148,7 +139,7 @@ export function useGoogleAnalytics() {
     } finally {
       setLoading(false);
     }
-  }, [callAnalyticsApi]);
+  }, []);
 
   const fetchAnalyticsData = useCallback(async (
     propertyId: string,
@@ -207,13 +198,13 @@ export function useGoogleAnalytics() {
       const compareTotals = compareParsed?.totals;
 
       // Parse traffic sources
-      const trafficRows = (trafficData as AnalyticsReportData).rows || [];
+      const trafficRows = trafficData.rows || [];
       const totalTrafficSessions = trafficRows.reduce(
-        (sum: number, row) => sum + parseInt(row.metricValues[0].value),
+        (sum: number, row: any) => sum + parseInt(row.metricValues[0].value),
         0
       );
 
-      const trafficSources = trafficRows.map((row) => ({
+      const trafficSources = trafficRows.map((row: any) => ({
         name: row.dimensionValues[0].value,
         value: Math.round(
           (parseInt(row.metricValues[0].value) / totalTrafficSessions) * 100
@@ -221,8 +212,8 @@ export function useGoogleAnalytics() {
       }));
 
       // Parse top pages
-      const pagesRows = (pagesData as AnalyticsReportData).rows || [];
-      const topPages = pagesRows.slice(0, 5).map((row) => ({
+      const pagesRows = pagesData.rows || [];
+      const topPages = pagesRows.slice(0, 5).map((row: any) => ({
         path: row.dimensionValues[0].value,
         title: row.dimensionValues[1].value || row.dimensionValues[0].value,
         views: parseInt(row.metricValues[0].value) || 0,
@@ -230,13 +221,13 @@ export function useGoogleAnalytics() {
       }));
 
       // Parse devices
-      const devicesRows = (devicesData as AnalyticsReportData).rows || [];
+      const devicesRows = devicesData.rows || [];
       const totalDeviceSessions = devicesRows.reduce(
-        (sum: number, row) => sum + parseInt(row.metricValues[0].value),
+        (sum: number, row: any) => sum + parseInt(row.metricValues[0].value),
         0
       );
 
-      const devices = devicesRows.map((row) => {
+      const devices = devicesRows.map((row: any) => {
         const sessions = parseInt(row.metricValues[0].value) || 0;
         return {
           name: row.dimensionValues[0].value,
@@ -245,20 +236,20 @@ export function useGoogleAnalytics() {
         };
       });
 
-      const campaignsRows = (campaignsData as AnalyticsReportData).rows || [];
-      const campaigns = campaignsRows.map((row) => ({
+      const campaignsRows = campaignsData.rows || [];
+      const campaigns = campaignsRows.map((row: any) => ({
         name: row.dimensionValues[0].value || "(not set)",
         sessions: parseInt(row.metricValues[0].value) || 0,
       }));
 
-      const countriesRows = (countriesData as AnalyticsReportData).rows || [];
-      const countries = countriesRows.map((row) => ({
+      const countriesRows = countriesData.rows || [];
+      const countries = countriesRows.map((row: any) => ({
         name: row.dimensionValues[0].value || "(not set)",
         sessions: parseInt(row.metricValues[0].value) || 0,
       }));
 
-      const eventsRows = (eventsData as AnalyticsReportData).rows || [];
-      const events = eventsRows.map((row) => ({
+      const eventsRows = eventsData.rows || [];
+      const events = eventsRows.map((row: any) => ({
         name: row.dimensionValues[0].value || "(not set)",
         count: parseInt(row.metricValues[0].value) || 0,
       }));
@@ -291,7 +282,7 @@ export function useGoogleAnalytics() {
     } finally {
       setLoading(false);
     }
-  }, [callAnalyticsApi]);
+  }, []);
 
   return {
     loading,
@@ -313,7 +304,7 @@ function formatIsoDate(dateStr: string): string {
   return dateStr;
 }
 
-function parseReport(reportData: AnalyticsReportData) {
+function parseReport(reportData: any) {
   const rows = reportData.rows || [];
   let totalVisitors = 0;
   let totalPageViews = 0;
@@ -321,7 +312,7 @@ function parseReport(reportData: AnalyticsReportData) {
   let totalBounceRate = 0;
   let totalDuration = 0;
 
-  const dailyData = rows.map((row) => {
+  const dailyData = rows.map((row: any) => {
     const date = row.dimensionValues[0].value;
     const visitors = parseInt(row.metricValues[0].value) || 0;
     const views = parseInt(row.metricValues[1].value) || 0;

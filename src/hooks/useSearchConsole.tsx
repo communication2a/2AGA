@@ -22,14 +22,6 @@ interface SearchConsoleData {
   }>;
 }
 
-interface SearchConsoleQueryRow {
-  keys?: string[];
-  clicks?: number;
-  impressions?: number;
-  ctr?: number;
-  position?: number;
-}
-
 export function useSearchConsole() {
   const { session } = useAuth();
   const [loading, setLoading] = useState(false);
@@ -40,7 +32,7 @@ export function useSearchConsole() {
   // Supabase access token for edge function authentication
   const supabaseAccessToken = session?.access_token;
 
-  const getTokensFromDb = useCallback(async () => {
+  const getTokensFromDb = async () => {
     if (!session?.user) {
       return { accessToken: null, refreshToken: null };
     }
@@ -60,9 +52,9 @@ export function useSearchConsole() {
       accessToken: profile.google_access_token,
       refreshToken: profile.google_refresh_token,
     };
-  }, [session]);
+  };
 
-  const callSearchConsoleApi = useCallback(async (action: string, params: object = {}) => {
+  const callSearchConsoleApi = async (action: string, params: object = {}) => {
     const { accessToken, refreshToken } = await getTokensFromDb();
 
     const { data: sessionData } = await supabase.auth.getSession();
@@ -81,7 +73,7 @@ export function useSearchConsole() {
     });
 
     if (response.error) {
-      const context = (response.error as { context?: { body?: string | object } }).context;
+      const context = (response.error as any).context;
       const details = context?.body
         ? typeof context.body === "string"
           ? context.body
@@ -92,14 +84,14 @@ export function useSearchConsole() {
     }
 
     return response.data;
-  }, [getTokensFromDb]);
+  };
 
-  const shouldSuppressToast = useCallback((message: string) => {
+  const shouldSuppressToast = (message: string) => {
     return (
       message.includes("Search Console API error") ||
       message.includes("Edge Function returned a non-2xx status code")
     );
-  }, []);
+  };
 
   const fetchSites = useCallback(async () => {
     setLoading(true);
@@ -118,7 +110,7 @@ export function useSearchConsole() {
     } finally {
       setLoading(false);
     }
-  }, [callSearchConsoleApi, shouldSuppressToast]);
+  }, []);
 
   const fetchSearchAnalytics = useCallback(async (
     siteUrl: string,
@@ -145,8 +137,8 @@ export function useSearchConsole() {
       const averagePosition = Number(summaryRow.position || 0);
       const totalCtr = Number(summaryRow.ctr || 0);
 
-      const rows = (queriesResult.rows || []) as SearchConsoleQueryRow[];
-      const topQueries = rows.slice(0, 5).map((row) => {
+      const rows = queriesResult.rows || [];
+      const topQueries = rows.slice(0, 5).map((row: any) => {
         const clicks = Number(row.clicks || 0);
         const impressions = Number(row.impressions || 0);
         const ctr = Number(row.ctr || 0);
@@ -182,7 +174,7 @@ export function useSearchConsole() {
     } finally {
       setLoading(false);
     }
-  }, [callSearchConsoleApi, shouldSuppressToast]);
+  }, []);
 
   return {
     loading,

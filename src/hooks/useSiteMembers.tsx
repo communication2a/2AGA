@@ -153,7 +153,7 @@ export function useSiteMembers() {
     } finally {
       setLoading(false);
     }
-  }, [members]);
+  }, []);
 
   const removeMember = useCallback(async (id: string) => {
     setLoading(true);
@@ -183,7 +183,7 @@ export function useSiteMembers() {
     } finally {
       setLoading(false);
     }
-  }, [members]);
+  }, []);
 
   return {
     loading,
