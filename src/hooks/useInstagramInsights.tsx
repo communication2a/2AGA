@@ -34,7 +34,7 @@ export function useInstagramInsights() {
       });
 
       if (response.error) {
-        const context = (response.error as { context?: { body?: string | object } }).context;
+        const context = (response.error as any).context;
         const details = context?.body
           ? typeof context.body === "string"
             ? context.body

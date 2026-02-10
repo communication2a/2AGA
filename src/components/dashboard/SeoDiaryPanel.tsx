@@ -397,6 +397,6 @@ function exportEntriesCsv(entries: SeoEntry[]) {
 }
 
 function escapeCsv(value: string) {
-  const safe = value.replace(/"/g, '""');
+  const safe = value.replace(/\"/g, "\"\"");
   return `"${safe}"`;
 }
