@@ -21,6 +21,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const loadingTimeout = window.setTimeout(() => {
+      setLoading(false);
+    }, 3000);
+
     const handleOAuthRedirect = async () => {
       const url = new URL(window.location.href);
       const code = url.searchParams.get("code");
@@ -108,19 +112,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     );
 
     // Check for existing session
-    supabase.auth.getSession().then(async ({ data: { session: existingSession } }) => {
-      setSession(existingSession);
-      setUser(existingSession?.user ?? null);
-      setLoading(false);
-      
-      // Try to save any stored tokens
-      if (existingSession?.user) {
-        clearOAuthHash();
-        saveGoogleTokensIfNeeded(existingSession.user.id);
-      }
-    });
+    supabase.auth
+      .getSession()
+      .then(async ({ data: { session: existingSession } }) => {
+        setSession(existingSession);
+        setUser(existingSession?.user ?? null);
+        setLoading(false);
+        
+        // Try to save any stored tokens
+        if (existingSession?.user) {
+          clearOAuthHash();
+          saveGoogleTokensIfNeeded(existingSession.user.id);
+        }
+      })
+      .catch((error) => {
+        console.error("[useAuth] getSession error:", error);
+        setLoading(false);
+      });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      window.clearTimeout(loadingTimeout);
+      subscription.unsubscribe();
+    };
   }, []);
 
   const signOut = async () => {
