@@ -1,4 +1,4 @@
-import { PieChart, Pie, Cell, Legend, ResponsiveContainer, Tooltip } from "recharts";
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { Skeleton } from "@/components/ui/skeleton";
 
 interface TrafficSource {
@@ -39,10 +39,14 @@ export function TrafficSources({ data, loading }: TrafficSourcesProps) {
     );
   }
 
-  const chartData = data.map((item, index) => ({
-    ...item,
-    color: COLORS[index % COLORS.length],
-  }));
+  const chartData = [...data]
+    .sort((a, b) => b.value - a.value)
+    .map((item, index) => ({
+      ...item,
+      color: COLORS[index % COLORS.length],
+    }));
+
+  const total = chartData.reduce((sum, item) => sum + item.value, 0);
 
   return (
     <div className="card-glass p-6 opacity-0 animate-slide-up" style={{ animationDelay: "500ms" }}>
@@ -51,8 +55,8 @@ export function TrafficSources({ data, loading }: TrafficSourcesProps) {
         <p className="text-sm text-muted-foreground">Origine des visiteurs</p>
       </div>
 
-      <div className="flex items-center gap-8">
-        <div className="h-[180px] w-[180px]">
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:gap-8">
+        <div className="h-[200px] w-full lg:h-[180px] lg:w-[180px] shrink-0">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
@@ -64,6 +68,7 @@ export function TrafficSources({ data, loading }: TrafficSourcesProps) {
                 paddingAngle={3}
                 dataKey="value"
                 nameKey="name"
+                isAnimationActive={false}
               >
                 {chartData.map((entry, index) => (
                   <Cell key={`cell-${index}`} fill={entry.color} />
@@ -77,30 +82,38 @@ export function TrafficSources({ data, loading }: TrafficSourcesProps) {
                 }}
                 formatter={(value: number) => [`${value}%`, '']}
               />
-              <Legend
-                verticalAlign="bottom"
-                iconType="circle"
-                wrapperStyle={{ color: "hsl(215, 20%, 55%)", fontSize: 12 }}
-              />
             </PieChart>
           </ResponsiveContainer>
         </div>
 
         <div className="flex-1 space-y-3">
           {chartData.map((item) => (
-            <div key={item.name} className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div 
-                  className="w-3 h-3 rounded-full" 
-                  style={{ backgroundColor: item.color }}
-                />
-                <span className="text-sm text-foreground">{item.name}</span>
+            <div key={item.name} className="space-y-1.5">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div
+                    className="w-3 h-3 rounded-full shrink-0"
+                    style={{ backgroundColor: item.color }}
+                  />
+                  <span className="text-sm text-foreground truncate">{item.name}</span>
+                </div>
+                <span className="text-sm font-mono font-medium text-muted-foreground shrink-0">
+                  {item.value}%
+                </span>
               </div>
-              <span className="text-sm font-mono font-medium text-muted-foreground">
-                {item.value}%
-              </span>
+              <div className="h-1.5 rounded-full bg-secondary overflow-hidden">
+                <div
+                  className="h-full rounded-full"
+                  style={{ width: `${Math.max(0, Math.min(100, item.value))}%`, backgroundColor: item.color }}
+                />
+              </div>
             </div>
           ))}
+          {total < 100 ? (
+            <div className="text-xs text-muted-foreground pt-1">
+              Autres: {Math.max(0, 100 - total)}%
+            </div>
+          ) : null}
         </div>
       </div>
     </div>
