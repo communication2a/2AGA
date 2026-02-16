@@ -49,13 +49,13 @@ export function TrafficSources({ data, loading }: TrafficSourcesProps) {
   const total = chartData.reduce((sum, item) => sum + item.value, 0);
 
   return (
-    <div className="card-glass p-6 opacity-0 animate-slide-up" style={{ animationDelay: "500ms" }}>
+    <div className="card-glass p-6 opacity-0 animate-slide-up overflow-hidden" style={{ animationDelay: "500ms" }}>
       <div className="mb-6">
         <h3 className="text-lg font-semibold text-foreground">Sources de trafic</h3>
         <p className="text-sm text-muted-foreground">Origine des visiteurs</p>
       </div>
 
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:gap-8">
+      <div className="flex flex-col gap-6 min-w-0 lg:flex-row lg:items-center lg:gap-8">
         <div className="h-[200px] w-full lg:h-[180px] lg:w-[180px] shrink-0">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
@@ -79,7 +79,10 @@ export function TrafficSources({ data, loading }: TrafficSourcesProps) {
                   backgroundColor: 'hsl(222, 47%, 10%)',
                   border: '1px solid hsl(222, 30%, 16%)',
                   borderRadius: '8px',
+                  color: 'hsl(210, 40%, 96%)',
                 }}
+                itemStyle={{ color: 'hsl(210, 40%, 96%)' }}
+                labelStyle={{ color: 'hsl(210, 40%, 96%)' }}
                 formatter={(value: number) => [`${value}%`, '']}
               />
             </PieChart>
