@@ -55,8 +55,8 @@ export function TrafficSources({ data, loading }: TrafficSourcesProps) {
         <p className="text-sm text-muted-foreground">Origine des visiteurs</p>
       </div>
 
-      <div className="flex flex-col gap-6 min-w-0 lg:flex-row lg:items-center lg:gap-8">
-        <div className="h-[200px] w-full lg:h-[180px] lg:w-[180px] shrink-0">
+      <div className="flex flex-col gap-6 min-w-0">
+        <div className="h-[200px] w-full max-w-[220px] self-center">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
