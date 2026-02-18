@@ -170,7 +170,7 @@ serve(async (req) => {
         },
         { onConflict: "property_id" }
       )
-      .select("id, property_id, clarity_project_id, clarity_enabled")
+      .select("id, property_id, clarity_project_id, clarity_token_key, clarity_enabled")
       .single();
 
     if (error) {

@@ -23,3 +23,6 @@ verify_jwt = false
 
 [functions.clarity-detect]
 verify_jwt = false
+
+[functions.clarity-insights]
+verify_jwt = false

@@ -33,6 +33,7 @@ import { useSiteIntegrations } from "@/hooks/useSiteIntegrations";
 import { useAlertSettings } from "@/hooks/useAlertSettings";
 import { useMarketingSpend } from "@/hooks/useMarketingSpend";
 import { useTechnicalSeo } from "@/hooks/useTechnicalSeo";
+import { useClarityInsights } from "@/hooks/useClarityInsights";
 
 const Index = () => {
   const navigate = useNavigate();
@@ -41,6 +42,7 @@ const Index = () => {
   const { loading: searchLoading, sites: searchSites, data: searchData, fetchSites, fetchSearchAnalytics } = useSearchConsole();
   const { loading: instagramLoading, summary: instagramSummary, fetchSummary: fetchInstagramSummary } = useInstagramInsights();
   const { loading: integrationsLoading, integration, fetchIntegration, saveClarity, autoDetectClarity } = useSiteIntegrations();
+  const { loading: clarityLoading, summary: claritySummary, fetchInsights: fetchClarityInsights } = useClarityInsights();
   const { loading: alertSettingsLoading, settings: alertSettings, fetchSettings, saveSettings } = useAlertSettings();
   const { loading: spendLoading, items: spendItems, fetchSpend, addSpend } = useMarketingSpend();
   const { loading: technicalLoading, latest: latestTechnicalCheck, fetchLatest: fetchLatestTechnicalCheck, runCheck } = useTechnicalSeo();
@@ -129,6 +131,12 @@ const Index = () => {
       loadAccess();
     }
   }, [selectedSite, fetchGoals, ensureOwner, fetchMembers, fetchIntegration, fetchSettings, fetchLatestTechnicalCheck]);
+
+  useEffect(() => {
+    if (selectedSite && integration?.clarity_enabled) {
+      fetchClarityInsights(selectedSite, 1);
+    }
+  }, [selectedSite, integration?.clarity_enabled, fetchClarityInsights]);
 
   useEffect(() => {
     if (selectedSearchSite) {
@@ -459,16 +467,21 @@ const Index = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-6">
           <InstagramPanel loading={instagramLoading} summary={instagramSummary} />
           <ClarityPanel
-            loading={integrationsLoading}
+            loading={integrationsLoading || clarityLoading}
             integration={integration}
             siteUrl={selectedSearchSite}
-            onSave={async (projectId, enabled) => {
+            summary={claritySummary}
+            onSave={async (projectId, tokenKey, enabled) => {
               if (!selectedSite) return;
-              await saveClarity(selectedSite, projectId, enabled);
+              await saveClarity(selectedSite, projectId, tokenKey, enabled);
             }}
             onAutoDetect={async () => {
               if (!selectedSite || !selectedSearchSite) return;
               await autoDetectClarity(selectedSite, selectedSearchSite);
+            }}
+            onRefreshInsights={async () => {
+              if (!selectedSite) return;
+              await fetchClarityInsights(selectedSite, 1);
             }}
           />
         </div>

@@ -6,6 +6,7 @@ export interface SiteIntegration {
   id: string;
   property_id: string;
   clarity_project_id: string | null;
+  clarity_token_key: string | null;
   clarity_enabled: boolean;
 }
 
@@ -18,7 +19,7 @@ export function useSiteIntegrations() {
     try {
       const { data, error } = await supabase
         .from("site_integrations")
-        .select("id, property_id, clarity_project_id, clarity_enabled")
+        .select("id, property_id, clarity_project_id, clarity_token_key, clarity_enabled")
         .eq("property_id", propertyId)
         .maybeSingle();
 
@@ -33,7 +34,7 @@ export function useSiteIntegrations() {
     }
   }, []);
 
-  const saveClarity = useCallback(async (propertyId: string, projectId: string, enabled: boolean) => {
+  const saveClarity = useCallback(async (propertyId: string, projectId: string, tokenKey: string, enabled: boolean) => {
     setLoading(true);
     try {
       const { data: authData, error: authError } = await supabase.auth.getUser();
@@ -43,13 +44,14 @@ export function useSiteIntegrations() {
         property_id: propertyId,
         user_id: authData.user.id,
         clarity_project_id: projectId || null,
+        clarity_token_key: tokenKey || null,
         clarity_enabled: enabled,
       };
 
       const { data, error } = await supabase
         .from("site_integrations")
         .upsert(payload, { onConflict: "property_id" })
-        .select("id, property_id, clarity_project_id, clarity_enabled")
+        .select("id, property_id, clarity_project_id, clarity_token_key, clarity_enabled")
         .single();
 
       if (error) throw error;

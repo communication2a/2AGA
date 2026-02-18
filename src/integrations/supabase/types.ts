@@ -237,6 +237,7 @@ export type Database = {
         Row: {
           clarity_enabled: boolean
           clarity_project_id: string | null
+          clarity_token_key: string | null
           created_at: string
           id: string
           property_id: string
@@ -246,6 +247,7 @@ export type Database = {
         Insert: {
           clarity_enabled?: boolean
           clarity_project_id?: string | null
+          clarity_token_key?: string | null
           created_at?: string
           id?: string
           property_id: string
@@ -255,6 +257,7 @@ export type Database = {
         Update: {
           clarity_enabled?: boolean
           clarity_project_id?: string | null
+          clarity_token_key?: string | null
           created_at?: string
           id?: string
           property_id?: string
