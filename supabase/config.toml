@@ -17,3 +17,6 @@ verify_jwt = false
 
 [functions.instagram-insights]
 verify_jwt = false
+
+[functions.technical-seo-check]
+verify_jwt = false

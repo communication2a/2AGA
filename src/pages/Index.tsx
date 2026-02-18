@@ -18,11 +18,21 @@ import { CountriesPanel } from "@/components/dashboard/CountriesPanel";
 import { EventsPanel } from "@/components/dashboard/EventsPanel";
 import { SeoDiaryPanel } from "@/components/dashboard/SeoDiaryPanel";
 import { AdminConsolePanel } from "@/components/dashboard/AdminConsolePanel";
+import { ClarityPanel } from "@/components/dashboard/ClarityPanel";
+import { UtmPerformancePanel } from "@/components/dashboard/UtmPerformancePanel";
+import { AlertsPanel } from "@/components/dashboard/AlertsPanel";
+import { SeoPositionsPanel } from "@/components/dashboard/SeoPositionsPanel";
+import { TechnicalSeoPanel } from "@/components/dashboard/TechnicalSeoPanel";
+import { ConversionsPanel } from "@/components/dashboard/ConversionsPanel";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSeoDiary } from "@/hooks/useSeoDiary";
 import { useKpiGoals } from "@/hooks/useKpiGoals";
 import { useSiteMembers } from "@/hooks/useSiteMembers";
+import { useSiteIntegrations } from "@/hooks/useSiteIntegrations";
+import { useAlertSettings } from "@/hooks/useAlertSettings";
+import { useMarketingSpend } from "@/hooks/useMarketingSpend";
+import { useTechnicalSeo } from "@/hooks/useTechnicalSeo";
 
 const Index = () => {
   const navigate = useNavigate();
@@ -30,6 +40,10 @@ const Index = () => {
   const { loading: analyticsLoading, accounts, data, fetchAccounts, fetchAnalyticsData } = useGoogleAnalytics();
   const { loading: searchLoading, sites: searchSites, data: searchData, fetchSites, fetchSearchAnalytics } = useSearchConsole();
   const { loading: instagramLoading, summary: instagramSummary, fetchSummary: fetchInstagramSummary } = useInstagramInsights();
+  const { loading: integrationsLoading, integration, fetchIntegration, saveClarity } = useSiteIntegrations();
+  const { loading: alertSettingsLoading, settings: alertSettings, fetchSettings, saveSettings } = useAlertSettings();
+  const { loading: spendLoading, items: spendItems, fetchSpend, addSpend } = useMarketingSpend();
+  const { loading: technicalLoading, latest: latestTechnicalCheck, fetchLatest: fetchLatestTechnicalCheck, runCheck } = useTechnicalSeo();
   const {
     loading: seoLoading,
     entries: seoEntries,
@@ -108,10 +122,13 @@ const Index = () => {
         await ensureOwner(selectedSite);
         await fetchMembers(selectedSite);
         await fetchGoals(selectedSite);
+        await fetchIntegration(selectedSite);
+        await fetchSettings(selectedSite);
+        await fetchLatestTechnicalCheck(selectedSite);
       };
       loadAccess();
     }
-  }, [selectedSite, fetchGoals, ensureOwner, fetchMembers]);
+  }, [selectedSite, fetchGoals, ensureOwner, fetchMembers, fetchIntegration, fetchSettings, fetchLatestTechnicalCheck]);
 
   useEffect(() => {
     if (selectedSearchSite) {
@@ -126,6 +143,13 @@ const Index = () => {
       fetchEntries(selectedSite, dates.start, dates.end);
     }
   }, [selectedSite, dateRange, fetchEntries]);
+
+  useEffect(() => {
+    if (selectedSite) {
+      const dates = getDateRangeIso(dateRange);
+      fetchSpend(selectedSite, dates.start, dates.end);
+    }
+  }, [selectedSite, dateRange, fetchSpend]);
 
   useEffect(() => {
     if (selectedSite) {
@@ -166,6 +190,20 @@ const Index = () => {
     return map;
   }, {} as Record<string, number>);
   const ownerId = members?.find((member) => member.role === "owner")?.id || null;
+  const spendByCampaign = (spendItems || []).reduce((map, item) => {
+    const key = item.campaign || "Unassigned";
+    map[key] = (map[key] || 0) + item.amount;
+    return map;
+  }, {} as Record<string, number>);
+
+  const alerts = data
+    ? buildAlerts({
+        settings: alertSettings,
+        trafficChange: percentChange(data.visitors, compare?.visitors),
+        bounceChange: percentChange(data.bounceRate, compare?.bounceRate),
+        ctrChange: searchData?.ctr ? percentChange(searchData.ctr, searchData.ctr * 1.05) : 0,
+      })
+    : [];
   const metrics = data ? [
     {
       title: "Visiteurs",
@@ -361,6 +399,23 @@ const Index = () => {
           <EventsPanel data={data?.events} loading={analyticsLoading} />
         </div>
 
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-6">
+          <UtmPerformancePanel
+            campaigns={data?.campaigns}
+            spendByCampaign={spendByCampaign}
+            loading={analyticsLoading || spendLoading}
+          />
+          <AlertsPanel
+            loading={alertSettingsLoading}
+            settings={alertSettings}
+            alerts={alerts}
+            onSave={async (patch) => {
+              if (!selectedSite) return;
+              await saveSettings(selectedSite, patch);
+            }}
+          />
+        </div>
+
         <div className="mt-6">
           <SeoDiaryPanel
             entries={seoEntries}
@@ -388,8 +443,42 @@ const Index = () => {
           data={searchData}
         />
 
-        <div className="mt-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-6">
+          <SeoPositionsPanel queries={searchData?.topQueries} loading={searchLoading} />
+          <TechnicalSeoPanel
+            loading={technicalLoading}
+            latest={latestTechnicalCheck}
+            siteUrl={selectedSearchSite}
+            onRun={async () => {
+              if (!selectedSite || !selectedSearchSite) return;
+              await runCheck(selectedSite, selectedSearchSite);
+            }}
+          />
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-6">
           <InstagramPanel loading={instagramLoading} summary={instagramSummary} />
+          <ClarityPanel
+            loading={integrationsLoading}
+            integration={integration}
+            onSave={async (projectId, enabled) => {
+              if (!selectedSite) return;
+              await saveClarity(selectedSite, projectId, enabled);
+            }}
+          />
+        </div>
+
+        <div className="mt-6">
+          <ConversionsPanel
+            sessions={data?.sessions}
+            events={data?.events}
+            spendItems={spendItems}
+            loading={spendLoading}
+            onAddSpend={async (input) => {
+              if (!selectedSite) return;
+              await addSpend({ ...input, property_id: selectedSite });
+            }}
+          />
         </div>
 
         {/* Footer */}
@@ -457,3 +546,45 @@ function percentChange(current: number, previous?: number): number {
 }
 
 export default Index;
+
+function buildAlerts({
+  settings,
+  trafficChange,
+  bounceChange,
+  ctrChange,
+}: {
+  settings: { enabled: boolean; traffic_drop_threshold: number; bounce_rate_increase_threshold: number; ctr_drop_threshold: number };
+  trafficChange: number;
+  bounceChange: number;
+  ctrChange: number;
+}) {
+  if (!settings.enabled) return [];
+
+  const alerts: Array<{ level: "critical" | "warning"; title: string; detail: string }> = [];
+
+  if (trafficChange <= -Math.abs(settings.traffic_drop_threshold)) {
+    alerts.push({
+      level: "critical",
+      title: "Baisse du trafic",
+      detail: `Trafic en baisse de ${Math.abs(trafficChange)}% (seuil ${settings.traffic_drop_threshold}%).`,
+    });
+  }
+
+  if (bounceChange >= Math.abs(settings.bounce_rate_increase_threshold)) {
+    alerts.push({
+      level: "warning",
+      title: "Hausse du taux de rebond",
+      detail: `Taux de rebond en hausse de ${bounceChange}% (seuil ${settings.bounce_rate_increase_threshold}%).`,
+    });
+  }
+
+  if (ctrChange <= -Math.abs(settings.ctr_drop_threshold)) {
+    alerts.push({
+      level: "warning",
+      title: "Baisse du CTR",
+      detail: `CTR en baisse de ${Math.abs(ctrChange)}% (seuil ${settings.ctr_drop_threshold}%).`,
+    });
+  }
+
+  return alerts;
+}

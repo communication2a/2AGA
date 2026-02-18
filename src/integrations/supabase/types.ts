@@ -14,6 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      alert_settings: {
+        Row: {
+          bounce_rate_increase_threshold: number
+          created_at: string
+          ctr_drop_threshold: number
+          enabled: boolean
+          id: string
+          property_id: string
+          traffic_drop_threshold: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          bounce_rate_increase_threshold?: number
+          created_at?: string
+          ctr_drop_threshold?: number
+          enabled?: boolean
+          id?: string
+          property_id: string
+          traffic_drop_threshold?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          bounce_rate_increase_threshold?: number
+          created_at?: string
+          ctr_drop_threshold?: number
+          enabled?: boolean
+          id?: string
+          property_id?: string
+          traffic_drop_threshold?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       kpi_goals: {
         Row: {
           created_at: string
@@ -95,6 +131,42 @@ export type Database = {
         }
         Relationships: []
       }
+      marketing_spend: {
+        Row: {
+          amount: number
+          campaign: string | null
+          channel: string
+          created_at: string
+          currency: string
+          id: string
+          property_id: string
+          spend_date: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          campaign?: string | null
+          channel: string
+          created_at?: string
+          currency?: string
+          id?: string
+          property_id: string
+          spend_date: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          campaign?: string | null
+          channel?: string
+          created_at?: string
+          currency?: string
+          id?: string
+          property_id?: string
+          spend_date?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       seo_entries: {
         Row: {
           created_at: string
@@ -157,6 +229,72 @@ export type Database = {
           id?: string
           property_id?: string
           role?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      site_integrations: {
+        Row: {
+          clarity_enabled: boolean
+          clarity_project_id: string | null
+          created_at: string
+          id: string
+          property_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          clarity_enabled?: boolean
+          clarity_project_id?: string | null
+          created_at?: string
+          id?: string
+          property_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          clarity_enabled?: boolean
+          clarity_project_id?: string | null
+          created_at?: string
+          id?: string
+          property_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      technical_seo_checks: {
+        Row: {
+          checked_at: string
+          homepage_status: number | null
+          id: string
+          notes: string | null
+          property_id: string
+          robots_ok: boolean | null
+          sitemap_ok: boolean | null
+          site_url: string
+          user_id: string
+        }
+        Insert: {
+          checked_at?: string
+          homepage_status?: number | null
+          id?: string
+          notes?: string | null
+          property_id: string
+          robots_ok?: boolean | null
+          sitemap_ok?: boolean | null
+          site_url: string
+          user_id: string
+        }
+        Update: {
+          checked_at?: string
+          homepage_status?: number | null
+          id?: string
+          notes?: string | null
+          property_id?: string
+          robots_ok?: boolean | null
+          sitemap_ok?: boolean | null
+          site_url?: string
           user_id?: string
         }
         Relationships: []
