@@ -242,7 +242,7 @@ function buildForecast(dailyData: DailyPoint[]) {
   return {
     next7Avg,
     deltaPct,
-    trendLabel: slope > 0.6 ? "Haussiere" : slope < -0.6 ? "Baissiere" : "Stable",
+    trendLabel: slope > 0.6 ? "Hausse" : slope < -0.6 ? "Diminue" : "Stable",
     alert: deltaPct <= -15 ? `Risque de baisse de ${Math.abs(deltaPct)}% sur les 7 prochains jours.` : "",
   };
 }
