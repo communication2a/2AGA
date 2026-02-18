@@ -189,6 +189,10 @@ const Index = () => {
     setSelectedSite(siteId);
   };
 
+  const handleSearchSiteChange = (siteUrl: string) => {
+    setSelectedSearchSite(siteUrl);
+  };
+
   if (!user) {
     return null;
   }
@@ -433,7 +437,9 @@ const Index = () => {
               <TechnicalSeoPanel
                 loading={technicalLoading}
                 latest={latestTechnicalCheck}
-                siteUrl={selectedSearchSite}
+                selectedSiteUrl={selectedSearchSite}
+                siteOptions={searchSites.map((site) => site.siteUrl)}
+                onSiteChange={handleSearchSiteChange}
                 onRun={async () => {
                   if (!selectedSite || !selectedSearchSite) return;
                   await runCheck(selectedSite, selectedSearchSite);
