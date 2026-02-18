@@ -133,10 +133,18 @@ const Index = () => {
   }, [selectedSite, fetchGoals, ensureOwner, fetchMembers, fetchIntegration, fetchSettings, fetchLatestTechnicalCheck]);
 
   useEffect(() => {
-    if (selectedSite && integration?.clarity_enabled) {
-      fetchClarityInsights(selectedSite, 1);
+    if (!selectedSite || !integration) {
+      return;
     }
-  }, [selectedSite, integration?.clarity_enabled, fetchClarityInsights]);
+    void fetchClarityInsights(selectedSite, 1, integration.clarity_token_key || undefined);
+  }, [
+    selectedSite,
+    integration?.id,
+    integration?.clarity_enabled,
+    integration?.clarity_token_key,
+    integration?.clarity_project_id,
+    fetchClarityInsights,
+  ]);
 
   useEffect(() => {
     if (selectedSearchSite) {
