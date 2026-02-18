@@ -346,6 +346,7 @@ const Index = () => {
             <TabsTrigger value="overview">Vue d’ensemble</TabsTrigger>
             <TabsTrigger value="acquisition">Acquisition</TabsTrigger>
             <TabsTrigger value="seo">SEO</TabsTrigger>
+            <TabsTrigger value="ux">UX</TabsTrigger>
             <TabsTrigger value="social">Social</TabsTrigger>
             {isAdmin ? <TabsTrigger value="admin">Admin</TabsTrigger> : null}
           </TabsList>
@@ -465,30 +466,31 @@ const Index = () => {
             />
           </TabsContent>
 
+          <TabsContent value="ux" className="space-y-6">
+            <ClarityPanel
+              loading={integrationsLoading || clarityLoading}
+              integration={integration}
+              siteUrl={selectedSearchSite}
+              summary={claritySummary}
+              onSave={async (projectId, tokenKey, enabled) => {
+                if (!selectedSite) return;
+                await saveClarity(selectedSite, projectId, tokenKey, enabled);
+              }}
+              onAutoDetect={async () => {
+                if (!selectedSite || !selectedSearchSite) return;
+                await autoDetectClarity(selectedSite, selectedSearchSite);
+              }}
+              selectedDays={clarityDays}
+              onDaysChange={setClarityDays}
+              onRefreshInsights={async (tokenKey?: string, days?: number) => {
+                if (!selectedSite) return;
+                await fetchClarityInsights(selectedSite, days || clarityDays, tokenKey);
+              }}
+            />
+          </TabsContent>
+
           <TabsContent value="social" className="space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <InstagramPanel loading={instagramLoading} summary={instagramSummary} />
-              <ClarityPanel
-                loading={integrationsLoading || clarityLoading}
-                integration={integration}
-                siteUrl={selectedSearchSite}
-                summary={claritySummary}
-                onSave={async (projectId, tokenKey, enabled) => {
-                  if (!selectedSite) return;
-                  await saveClarity(selectedSite, projectId, tokenKey, enabled);
-                }}
-                onAutoDetect={async () => {
-                  if (!selectedSite || !selectedSearchSite) return;
-                  await autoDetectClarity(selectedSite, selectedSearchSite);
-                }}
-                selectedDays={clarityDays}
-                onDaysChange={setClarityDays}
-                onRefreshInsights={async (tokenKey?: string, days?: number) => {
-                  if (!selectedSite) return;
-                  await fetchClarityInsights(selectedSite, days || clarityDays, tokenKey);
-                }}
-              />
-            </div>
+            <InstagramPanel loading={instagramLoading} summary={instagramSummary} />
           </TabsContent>
 
           {isAdmin ? (
