@@ -24,6 +24,7 @@ interface SearchDataShape {
   ctr: number;
   position: number;
   topQueries?: Array<{ query: string; clicks: number; impressions: number; ctr: number; position: number }>;
+  queryPages?: Array<{ query: string; page: string; clicks: number; impressions: number; ctr: number; position: number }>;
 }
 
 interface SeoEntryShape {
@@ -254,7 +255,187 @@ export async function exportDashboardXlsx(payload: ExportPayload) {
   ]);
   XLSX.utils.book_append_sheet(workbook, claritySheet, "Clarity");
 
+  const seoInsightsRows = buildSeoInsightsRows(payload);
+  const seoInsightsSheet = XLSX.utils.aoa_to_sheet(seoInsightsRows);
+  XLSX.utils.book_append_sheet(workbook, seoInsightsSheet, "SEO Insights");
+
   XLSX.writeFile(workbook, `${base}.xlsx`, { compression: true });
+}
+
+function buildSeoInsightsRows(payload: ExportPayload): Array<Array<string | number>> {
+  const rows: Array<Array<string | number>> = [];
+  rows.push(["Section", "Label", "Value 1", "Value 2", "Value 3"]);
+
+  const cannibalization = buildCannibalization(payload.searchData?.queryPages || []);
+  rows.push(["Cannibalisation", "Top signals", cannibalization.length, "", ""]);
+  if (cannibalization.length === 0) {
+    rows.push(["Cannibalisation", "No signal", "", "", ""]);
+  } else {
+    for (const item of cannibalization) {
+      rows.push([
+        "Cannibalisation",
+        item.query,
+        `${item.pages} pages`,
+        `${item.leaderShare}% leader`,
+        item.risk === "high" ? "high" : "medium",
+      ]);
+    }
+  }
+
+  const impact = buildImpact(payload.seoEntries || [], payload.analytics?.dailyData || []);
+  rows.push(["", "", "", "", ""]);
+  rows.push(["Impact SEO", "Top actions", impact.length, "", ""]);
+  if (impact.length === 0) {
+    rows.push(["Impact SEO", "Not enough data", "", "", ""]);
+  } else {
+    for (const item of impact) {
+      rows.push([
+        "Impact SEO",
+        `${item.date} | ${item.title}`,
+        `before ${item.before}`,
+        `after ${item.after}`,
+        `${item.delta >= 0 ? "+" : ""}${item.delta}%`,
+      ]);
+    }
+  }
+
+  const forecast = buildForecast(payload.analytics?.dailyData || []);
+  rows.push(["", "", "", "", ""]);
+  rows.push(["Forecast", "7-day traffic", "", "", ""]);
+  if (!forecast) {
+    rows.push(["Forecast", "Not enough points", "", "", ""]);
+  } else {
+    rows.push(["Forecast", "next7Avg", forecast.next7Avg, "", ""]);
+    rows.push(["Forecast", "deltaPct", `${forecast.deltaPct >= 0 ? "+" : ""}${forecast.deltaPct}%`, "", ""]);
+    rows.push(["Forecast", "trend", forecast.trendLabel, "", ""]);
+    rows.push(["Forecast", "alert", forecast.alert || "none", "", ""]);
+  }
+
+  return rows;
+}
+
+function buildCannibalization(rows: Array<{ query: string; page: string; clicks: number; impressions: number }>) {
+  const map = new Map<string, Array<{ query: string; page: string; clicks: number; impressions: number }>>();
+  for (const row of rows) {
+    if (!row.query || row.query === "-") continue;
+    const list = map.get(row.query) || [];
+    list.push(row);
+    map.set(row.query, list);
+  }
+
+  return Array.from(map.entries())
+    .map(([query, entries]) => {
+      const pages = new Set(entries.map((item) => item.page)).size;
+      const totalImpressions = entries.reduce((sum, item) => sum + item.impressions, 0);
+      const totalClicks = entries.reduce((sum, item) => sum + item.clicks, 0);
+      const maxClicks = Math.max(...entries.map((item) => item.clicks), 0);
+      const leaderShare = totalClicks > 0 ? Math.round((maxClicks / totalClicks) * 100) : 0;
+      return {
+        query,
+        pages,
+        totalImpressions,
+        leaderShare,
+        risk: leaderShare < 70 ? "high" : "medium",
+      };
+    })
+    .filter((item) => item.pages > 1 && item.totalImpressions >= 100)
+    .sort((a, b) => b.totalImpressions - a.totalImpressions)
+    .slice(0, 10);
+}
+
+function buildImpact(
+  entries: SeoEntryShape[],
+  dailyData: Array<{ date: string; visitors: number }>
+) {
+  const byDate = new Map<string, number>();
+  for (const point of dailyData) {
+    byDate.set(point.date, point.visitors || 0);
+  }
+
+  return entries
+    .map((entry) => {
+      const before = averageForWindow(entry.entry_date, -3, -1, byDate);
+      const after = averageForWindow(entry.entry_date, 1, 3, byDate);
+      if (before === null || after === null) return null;
+      const delta = before === 0 ? 0 : Math.round(((after - before) / before) * 100);
+      return {
+        date: entry.entry_date,
+        title: entry.title,
+        before: Math.round(before),
+        after: Math.round(after),
+        delta,
+      };
+    })
+    .filter(Boolean)
+    .sort((a: any, b: any) => Math.abs(b.delta) - Math.abs(a.delta))
+    .slice(0, 10) as Array<{ date: string; title: string; before: number; after: number; delta: number }>;
+}
+
+function averageForWindow(
+  pivotDate: string,
+  startOffset: number,
+  endOffset: number,
+  byDate: Map<string, number>
+) {
+  const base = new Date(`${pivotDate}T00:00:00`);
+  const values: number[] = [];
+  for (let i = startOffset; i <= endOffset; i++) {
+    const day = new Date(base);
+    day.setDate(base.getDate() + i);
+    const key = toIsoDate(day);
+    const value = byDate.get(key);
+    if (typeof value === "number") values.push(value);
+  }
+  if (values.length === 0) return null;
+  return values.reduce((sum, value) => sum + value, 0) / values.length;
+}
+
+function buildForecast(dailyData: Array<{ date: string; visitors: number }>) {
+  if (dailyData.length < 7) return null;
+  const sorted = [...dailyData].sort((a, b) => a.date.localeCompare(b.date));
+  const points = sorted.slice(-14);
+  const x = points.map((_, i) => i + 1);
+  const y = points.map((point) => point.visitors);
+  const slope = linearSlope(x, y);
+  const intercept = linearIntercept(x, y, slope);
+  const next7 = Array.from({ length: 7 }, (_, i) => {
+    const idx = points.length + i + 1;
+    return Math.max(0, Math.round(intercept + slope * idx));
+  });
+  const next7Avg = Math.round(next7.reduce((sum, value) => sum + value, 0) / next7.length);
+  const last7 = sorted.slice(-7).map((point) => point.visitors);
+  const last7Avg = last7.reduce((sum, value) => sum + value, 0) / Math.max(1, last7.length);
+  const deltaPct = last7Avg > 0 ? Math.round(((next7Avg - last7Avg) / last7Avg) * 100) : 0;
+  return {
+    next7Avg,
+    deltaPct,
+    trendLabel: slope > 0.6 ? "Haussiere" : slope < -0.6 ? "Baissiere" : "Stable",
+    alert: deltaPct <= -15 ? `Risque de baisse de ${Math.abs(deltaPct)}% sur 7 jours` : "",
+  };
+}
+
+function linearSlope(x: number[], y: number[]) {
+  const n = x.length;
+  const sumX = x.reduce((s, v) => s + v, 0);
+  const sumY = y.reduce((s, v) => s + v, 0);
+  const sumXY = x.reduce((s, v, i) => s + v * y[i], 0);
+  const sumXX = x.reduce((s, v) => s + v * v, 0);
+  const den = n * sumXX - sumX * sumX;
+  if (den === 0) return 0;
+  return (n * sumXY - sumX * sumY) / den;
+}
+
+function linearIntercept(x: number[], y: number[], slope: number) {
+  const meanX = x.reduce((s, v) => s + v, 0) / x.length;
+  const meanY = y.reduce((s, v) => s + v, 0) / y.length;
+  return meanY - slope * meanX;
+}
+
+function toIsoDate(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
 }
 
 function downloadCsv(fileName: string, rows: string[][]) {
