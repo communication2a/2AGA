@@ -84,9 +84,25 @@ async function fetchClarityMetrics(token: string, numOfDays: number) {
     },
   });
 
-  const data = await response.json();
+  const raw = await response.text();
+  let data: Record<string, unknown> | null = null;
+  try {
+    data = raw ? (JSON.parse(raw) as Record<string, unknown>) : null;
+  } catch {
+    data = null;
+  }
+
   if (!response.ok) {
-    throw new Error(data?.message || data?.error || `Clarity API error ${response.status}`);
+    const message =
+      (data?.message as string | undefined) ||
+      (data?.error as string | undefined) ||
+      raw ||
+      `Clarity API error ${response.status}`;
+    throw new Error(message);
+  }
+
+  if (!data) {
+    throw new Error("Invalid Clarity API response");
   }
 
   return data;

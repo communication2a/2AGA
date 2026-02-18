@@ -120,6 +120,10 @@ export function ClarityPanel({
         <Metric label="Script errors" value={summary?.scriptErrors || 0} />
         <Metric label="Scroll depth" value={(summary?.scrollDepth || 0).toFixed(1)} />
       </div>
+
+      <div className="mt-3 text-xs text-muted-foreground">
+        Clarity Data Export API est limitee en nombre de requetes quotidiennes. Utilisez Sync API uniquement quand necessaire.
+      </div>
     </div>
   );
 }

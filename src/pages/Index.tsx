@@ -134,21 +134,6 @@ const Index = () => {
   }, [selectedSite, fetchGoals, ensureOwner, fetchMembers, fetchIntegration, fetchSettings, fetchLatestTechnicalCheck]);
 
   useEffect(() => {
-    if (!selectedSite || !integration) {
-      return;
-    }
-    void fetchClarityInsights(selectedSite, clarityDays, integration.clarity_token_key || undefined);
-  }, [
-    selectedSite,
-    clarityDays,
-    integration?.id,
-    integration?.clarity_enabled,
-    integration?.clarity_token_key,
-    integration?.clarity_project_id,
-    fetchClarityInsights,
-  ]);
-
-  useEffect(() => {
     if (selectedSearchSite) {
       const dates = getDateRangeIso(dateRange);
       fetchSearchAnalytics(selectedSearchSite, dates.start, dates.end);
