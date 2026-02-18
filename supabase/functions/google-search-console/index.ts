@@ -245,6 +245,26 @@ serve(async (req) => {
         );
         break;
 
+      case "getSearchQueryPages":
+        if (!siteUrl) {
+          return new Response(
+            JSON.stringify({ error: "Site URL is required" }),
+            { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+
+        result = await fetchSearchConsole(
+          googleAccessToken,
+          `https://searchconsole.googleapis.com/webmasters/v3/sites/${encodeURIComponent(siteUrl)}/searchAnalytics/query`,
+          {
+            startDate: startDate || new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
+            endDate: endDate || new Date().toISOString().split("T")[0],
+            dimensions: ["query", "page"],
+            rowLimit: 250,
+          }
+        );
+        break;
+
       case "getSearchSummary":
         if (!siteUrl) {
           return new Response(

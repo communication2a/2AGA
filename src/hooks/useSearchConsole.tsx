@@ -20,6 +20,14 @@ interface SearchConsoleData {
     ctr: number;
     position: number;
   }>;
+  queryPages: Array<{
+    query: string;
+    page: string;
+    clicks: number;
+    impressions: number;
+    ctr: number;
+    position: number;
+  }>;
 }
 
 export function useSearchConsole() {
@@ -126,9 +134,10 @@ export function useSearchConsole() {
         return cached;
       }
 
-      const [summaryResult, queriesResult] = await Promise.all([
+      const [summaryResult, queriesResult, queryPagesResult] = await Promise.all([
         callSearchConsoleApi("getSearchSummary", { siteUrl, startDate, endDate }),
         callSearchConsoleApi("getSearchAnalytics", { siteUrl, startDate, endDate }),
+        callSearchConsoleApi("getSearchQueryPages", { siteUrl, startDate, endDate }),
       ]);
 
       const summaryRow = (summaryResult.rows || [])[0] || {};
@@ -153,12 +162,23 @@ export function useSearchConsole() {
         };
       });
 
+      const queryPagesRows = queryPagesResult.rows || [];
+      const queryPages = queryPagesRows.map((row: any) => ({
+        query: row.keys?.[0] || "-",
+        page: row.keys?.[1] || "-",
+        clicks: Number(row.clicks || 0),
+        impressions: Number(row.impressions || 0),
+        ctr: Number(row.ctr || 0),
+        position: Number(row.position || 0),
+      }));
+
       const analyticsData: SearchConsoleData = {
         clicks: totalClicks,
         impressions: totalImpressions,
         ctr: totalCtr ? Math.round(totalCtr * 1000) / 10 : 0,
         position: averagePosition ? Math.round(averagePosition * 10) / 10 : 0,
         topQueries,
+        queryPages,
       };
 
       cacheRef.current.set(cacheKey, analyticsData);

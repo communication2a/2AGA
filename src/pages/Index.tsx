@@ -23,6 +23,7 @@ import { UtmPerformancePanel } from "@/components/dashboard/UtmPerformancePanel"
 import { AlertsPanel } from "@/components/dashboard/AlertsPanel";
 import { SeoPositionsPanel } from "@/components/dashboard/SeoPositionsPanel";
 import { TechnicalSeoPanel } from "@/components/dashboard/TechnicalSeoPanel";
+import { SeoInsightsPanel } from "@/components/dashboard/SeoInsightsPanel";
 import { ConversionsPanel } from "@/components/dashboard/ConversionsPanel";
 import { FunnelPanel } from "@/components/dashboard/FunnelPanel";
 import { AnomaliesPanel } from "@/components/dashboard/AnomaliesPanel";
@@ -40,7 +41,7 @@ import { useAlertSettings } from "@/hooks/useAlertSettings";
 import { useMarketingSpend } from "@/hooks/useMarketingSpend";
 import { useTechnicalSeo } from "@/hooks/useTechnicalSeo";
 import { useClarityInsights } from "@/hooks/useClarityInsights";
-import { exportDashboardCsvPack, exportDashboardReport } from "@/lib/exportDashboard";
+import { exportDashboardCsvPack, exportDashboardReport, exportDashboardXlsx } from "@/lib/exportDashboard";
 
 const Index = () => {
   const navigate = useNavigate();
@@ -223,6 +224,22 @@ const Index = () => {
     });
   };
 
+  const handleExportXlsx = async () => {
+    if (!selectedSite) return;
+    const siteName = sites.find((site) => site.id === selectedSite)?.name || selectedSite;
+    const generatedAt = new Date().toISOString();
+    await exportDashboardXlsx({
+      siteName,
+      propertyId: selectedSite,
+      dateRange,
+      generatedAt,
+      analytics: data,
+      searchData,
+      seoEntries,
+      clarity: claritySummary,
+    });
+  };
+
   const handleSiteChange = (siteId: string) => {
     setSelectedSite(siteId);
   };
@@ -346,6 +363,9 @@ const Index = () => {
             </Button>
             <Button variant="outline" size="sm" onClick={handleExportReport}>
               Export Rapport
+            </Button>
+            <Button variant="outline" size="sm" onClick={handleExportXlsx}>
+              Export XLSX
             </Button>
             <Button 
               variant="ghost" 
@@ -491,6 +511,12 @@ const Index = () => {
               sites={searchSites}
               selectedSite={selectedSearchSite}
               data={searchData}
+            />
+
+            <SeoInsightsPanel
+              dailyData={data?.dailyData}
+              queryPages={searchData?.queryPages}
+              seoEntries={seoEntries}
             />
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
