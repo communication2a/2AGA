@@ -123,7 +123,7 @@ serve(async (req) => {
       });
     }
 
-    const { propertyId, numOfDays = 1 } = await req.json();
+    const { propertyId, numOfDays = 1, tokenKey: requestTokenKey } = await req.json();
     if (!propertyId) {
       return new Response(JSON.stringify({ error: "Missing propertyId" }), {
         status: 400,
@@ -168,7 +168,7 @@ serve(async (req) => {
 
     const tokensMap = JSON.parse(rawTokens) as TokensMap;
 
-    let tokenKey = integration.clarity_token_key || "";
+    let tokenKey = requestTokenKey || integration.clarity_token_key || "";
     if (!tokenKey && integration.clarity_project_id) {
       const match = Object.entries(tokensMap).find(([, tkn]) => parseJwtSub(tkn) === integration.clarity_project_id);
       if (match) {

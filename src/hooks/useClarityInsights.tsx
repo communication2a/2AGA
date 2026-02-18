@@ -37,11 +37,11 @@ export function useClarityInsights() {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<ClarityInsightsResult | null>(null);
 
-  const fetchInsights = useCallback(async (propertyId: string, numOfDays = 1) => {
+  const fetchInsights = useCallback(async (propertyId: string, numOfDays = 1, tokenKey?: string) => {
     setLoading(true);
     try {
       const response = await supabase.functions.invoke("clarity-insights", {
-        body: { propertyId, numOfDays },
+        body: { propertyId, numOfDays, tokenKey },
       });
 
       if (response.error) {

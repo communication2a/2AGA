@@ -479,9 +479,9 @@ const Index = () => {
               if (!selectedSite || !selectedSearchSite) return;
               await autoDetectClarity(selectedSite, selectedSearchSite);
             }}
-            onRefreshInsights={async () => {
+            onRefreshInsights={async (tokenKey?: string) => {
               if (!selectedSite) return;
-              await fetchClarityInsights(selectedSite, 1);
+              await fetchClarityInsights(selectedSite, 1, tokenKey);
             }}
           />
         </div>

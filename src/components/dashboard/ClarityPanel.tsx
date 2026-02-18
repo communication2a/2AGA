@@ -13,7 +13,7 @@ interface ClarityPanelProps {
   summary?: ClaritySummary;
   onSave: (projectId: string, tokenKey: string, enabled: boolean) => Promise<void>;
   onAutoDetect: () => Promise<void>;
-  onRefreshInsights: () => Promise<void>;
+  onRefreshInsights: (tokenKey?: string) => Promise<void>;
 }
 
 export function ClarityPanel({
@@ -77,7 +77,7 @@ export function ClarityPanel({
             disabled={loading || !tokenKey.trim()}
             onClick={async () => {
               await onSave(projectId.trim(), tokenKey.trim(), enabled);
-              await onRefreshInsights();
+              await onRefreshInsights(tokenKey.trim());
             }}
           >
             Sync API
