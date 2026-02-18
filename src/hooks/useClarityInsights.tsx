@@ -18,6 +18,7 @@ export interface ClarityInsightsResult {
   tokenKey: string;
   projectId: string | null;
   numOfDays: number;
+  requestedNumOfDays?: number;
   summary: ClaritySummary;
 }
 
@@ -37,7 +38,7 @@ export function useClarityInsights() {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<ClarityInsightsResult | null>(null);
 
-  const fetchInsights = useCallback(async (propertyId: string, numOfDays = 1, tokenKey?: string) => {
+  const fetchInsights = useCallback(async (propertyId: string, numOfDays = 3, tokenKey?: string) => {
     setLoading(true);
     try {
       const response = await supabase.functions.invoke("clarity-insights", {

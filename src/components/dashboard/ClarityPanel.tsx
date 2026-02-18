@@ -11,9 +11,11 @@ interface ClarityPanelProps {
   integration?: SiteIntegration | null;
   siteUrl?: string;
   summary?: ClaritySummary;
+  selectedDays: number;
+  onDaysChange: (days: number) => void;
   onSave: (projectId: string, tokenKey: string, enabled: boolean) => Promise<void>;
   onAutoDetect: () => Promise<void>;
-  onRefreshInsights: (tokenKey?: string) => Promise<void>;
+  onRefreshInsights: (tokenKey?: string, days?: number) => Promise<void>;
 }
 
 export function ClarityPanel({
@@ -21,6 +23,8 @@ export function ClarityPanel({
   integration,
   siteUrl,
   summary,
+  selectedDays,
+  onDaysChange,
   onSave,
   onAutoDetect,
   onRefreshInsights,
@@ -77,12 +81,27 @@ export function ClarityPanel({
             disabled={loading || !tokenKey.trim()}
             onClick={async () => {
               await onSave(projectId.trim(), tokenKey.trim(), enabled);
-              await onRefreshInsights(tokenKey.trim());
+              await onRefreshInsights(tokenKey.trim(), selectedDays);
             }}
           >
             Sync API
           </Button>
         </div>
+      </div>
+
+      <div className="flex items-center gap-2 mb-4">
+        <span className="text-xs text-muted-foreground">Periode:</span>
+        {[1, 2, 3].map((days) => (
+          <Button
+            key={days}
+            size="sm"
+            variant={selectedDays === days ? "default" : "outline"}
+            onClick={() => onDaysChange(days)}
+            disabled={loading}
+          >
+            {days}j
+          </Button>
+        ))}
       </div>
 
       <div className="flex flex-wrap gap-2 mb-4">

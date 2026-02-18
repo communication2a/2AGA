@@ -68,6 +68,7 @@ const Index = () => {
   const [selectedSite, setSelectedSite] = useState("");
   const [selectedSearchSite, setSelectedSearchSite] = useState("");
   const [dateRange, setDateRange] = useState("7d");
+  const [clarityDays, setClarityDays] = useState(3);
   const [showComparison, setShowComparison] = useState(true);
   const [initialized, setInitialized] = useState(false);
   const [searchInitialized, setSearchInitialized] = useState(false);
@@ -136,9 +137,10 @@ const Index = () => {
     if (!selectedSite || !integration) {
       return;
     }
-    void fetchClarityInsights(selectedSite, 1, integration.clarity_token_key || undefined);
+    void fetchClarityInsights(selectedSite, clarityDays, integration.clarity_token_key || undefined);
   }, [
     selectedSite,
+    clarityDays,
     integration?.id,
     integration?.clarity_enabled,
     integration?.clarity_token_key,
@@ -487,9 +489,11 @@ const Index = () => {
               if (!selectedSite || !selectedSearchSite) return;
               await autoDetectClarity(selectedSite, selectedSearchSite);
             }}
-            onRefreshInsights={async (tokenKey?: string) => {
+            selectedDays={clarityDays}
+            onDaysChange={setClarityDays}
+            onRefreshInsights={async (tokenKey?: string, days?: number) => {
               if (!selectedSite) return;
-              await fetchClarityInsights(selectedSite, 1, tokenKey);
+              await fetchClarityInsights(selectedSite, days || clarityDays, tokenKey);
             }}
           />
         </div>

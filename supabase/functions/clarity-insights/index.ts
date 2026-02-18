@@ -123,7 +123,7 @@ serve(async (req) => {
       });
     }
 
-    const { propertyId, numOfDays = 1, tokenKey: requestTokenKey } = await req.json();
+    const { propertyId, numOfDays = 3, tokenKey: requestTokenKey } = await req.json();
     if (!propertyId) {
       return new Response(JSON.stringify({ error: "Missing propertyId" }), {
         status: 400,
@@ -208,9 +208,16 @@ serve(async (req) => {
       );
     }
 
-    const days = Math.max(1, Math.min(3, Number(numOfDays) || 1));
-    const clarityData = await fetchClarityMetrics(tokensMap[tokenKey], days);
-    const metrics = Array.isArray(clarityData?.metricData) ? (clarityData.metricData as ClarityMetricRow[]) : [];
+    const requestedDays = Math.max(1, Math.min(3, Number(numOfDays) || 3));
+    let days = requestedDays;
+    let clarityData = await fetchClarityMetrics(tokensMap[tokenKey], days);
+    let metrics = Array.isArray(clarityData?.metricData) ? (clarityData.metricData as ClarityMetricRow[]) : [];
+
+    if (metrics.length === 0 && requestedDays < 3) {
+      days = 3;
+      clarityData = await fetchClarityMetrics(tokensMap[tokenKey], days);
+      metrics = Array.isArray(clarityData?.metricData) ? (clarityData.metricData as ClarityMetricRow[]) : [];
+    }
     const summary = parseSummary(metrics);
 
     const projectId = parseJwtSub(tokensMap[tokenKey]);
@@ -219,6 +226,7 @@ serve(async (req) => {
         tokenKey,
         projectId,
         numOfDays: days,
+        requestedNumOfDays: requestedDays,
         summary,
         metricData: metrics,
       }),
