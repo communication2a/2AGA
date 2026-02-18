@@ -20,7 +20,7 @@ function normalizeSiteUrl(input: string) {
 async function fetchHtml(url: string) {
   const response = await fetch(url, { method: "GET", redirect: "follow" });
   if (!response.ok) {
-    throw new Error(`Site inaccessible (${response.status})`);
+    throw new Error(`HTTP ${response.status}`);
   }
   return await response.text();
 }
@@ -40,6 +40,27 @@ function extractClarityProjectId(html: string): string | null {
   }
 
   return null;
+}
+
+function buildCandidateUrls(input: string): string[] {
+  const base = normalizeSiteUrl(input).replace(/\/$/, "");
+  const urls = new Set<string>();
+  urls.add(base);
+
+  try {
+    const parsed = new URL(base);
+    const host = parsed.hostname.replace(/^www\./i, "");
+    const path = parsed.pathname === "/" ? "" : parsed.pathname;
+
+    urls.add(`https://${host}${path}`);
+    urls.add(`https://www.${host}${path}`);
+    urls.add(`http://${host}${path}`);
+    urls.add(`http://www.${host}${path}`);
+  } catch {
+    // ignore parse issues, use base only
+  }
+
+  return Array.from(urls);
 }
 
 serve(async (req) => {
@@ -103,15 +124,39 @@ serve(async (req) => {
       });
     }
 
-    const rootUrl = normalizeSiteUrl(siteUrl).replace(/\/$/, "");
-    const html = await fetchHtml(rootUrl);
-    const projectId = extractClarityProjectId(html);
+    const candidates = buildCandidateUrls(siteUrl);
+    const attempts: Array<{ url: string; status: string }> = [];
+    let projectId: string | null = null;
+    let detectedOn: string | null = null;
+
+    for (const candidateUrl of candidates) {
+      try {
+        const html = await fetchHtml(candidateUrl);
+        const extracted = extractClarityProjectId(html);
+        attempts.push({ url: candidateUrl, status: extracted ? "found" : "no-script" });
+        if (extracted) {
+          projectId = extracted;
+          detectedOn = candidateUrl;
+          break;
+        }
+      } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : "fetch-error";
+        attempts.push({ url: candidateUrl, status: message });
+      }
+    }
 
     if (!projectId) {
-      return new Response(JSON.stringify({ error: "Clarity project id not found on homepage" }), {
-        status: 404,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return new Response(
+        JSON.stringify({
+          error: "Clarity project id not found",
+          details: "Le script Clarity n'a pas ete detecte sur les URL testées.",
+          attempts,
+        }),
+        {
+          status: 404,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
     }
 
     const { data, error } = await supabase
@@ -135,7 +180,7 @@ serve(async (req) => {
       });
     }
 
-    return new Response(JSON.stringify({ integration: data, siteUrl: rootUrl }), {
+    return new Response(JSON.stringify({ integration: data, siteUrl: detectedOn, attempts }), {
       status: 200,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
