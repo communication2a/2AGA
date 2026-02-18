@@ -1,5 +1,4 @@
 import { Skeleton } from "@/components/ui/skeleton";
-import { SiteSelector } from "./SiteSelector";
 
 interface SearchConsoleSite {
   siteUrl: string;
@@ -24,7 +23,6 @@ interface SearchConsolePanelProps {
   loading?: boolean;
   sites?: SearchConsoleSite[];
   selectedSite: string;
-  onSiteChange: (siteUrl: string) => void;
   data?: SearchConsoleData | null;
 }
 
@@ -32,13 +30,9 @@ export function SearchConsolePanel({
   loading = false,
   sites = [],
   selectedSite,
-  onSiteChange,
   data,
 }: SearchConsolePanelProps) {
-  const mappedSites = sites.map((site) => ({
-    id: site.siteUrl,
-    name: site.siteUrl,
-  }));
+  const currentSite = sites.find((site) => site.siteUrl === selectedSite)?.siteUrl || selectedSite;
 
   if (loading && !data) {
     return (
@@ -66,17 +60,14 @@ export function SearchConsolePanel({
 
   return (
     <div className="card-glass p-6 opacity-0 animate-slide-up mt-6" style={{ animationDelay: "800ms" }}>
-      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mb-6 flex flex-col gap-2">
         <div>
           <h3 className="text-lg font-semibold text-foreground">Search Console</h3>
           <p className="text-sm text-muted-foreground">Performance de recherche organique</p>
         </div>
-        <SiteSelector
-          value={selectedSite}
-          onValueChange={onSiteChange}
-          sites={mappedSites}
-          loading={loading && mappedSites.length === 0}
-        />
+        <p className="text-xs text-muted-foreground break-all">
+          Site connecte: <span className="text-foreground">{currentSite || "Aucun"}</span>
+        </p>
       </div>
 
       {!data ? (
@@ -90,45 +81,47 @@ export function SearchConsolePanel({
             <Metric label="Position moyenne" value={data.position.toFixed(1)} />
           </div>
 
-          <div className="mt-6">
-            <div className="grid grid-cols-12 gap-4 pb-3 border-b border-border text-xs font-medium text-muted-foreground uppercase tracking-wider">
-              <div className="col-span-6">Requete</div>
-              <div className="col-span-2 text-right">Clics</div>
-              <div className="col-span-2 text-right">Impr.</div>
-              <div className="col-span-2 text-right">CTR</div>
-            </div>
+          <div className="mt-6 overflow-x-auto">
+            <div className="min-w-[640px]">
+              <div className="grid grid-cols-12 gap-4 pb-3 border-b border-border text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                <div className="col-span-6">Requete</div>
+                <div className="col-span-2 text-right">Clics</div>
+                <div className="col-span-2 text-right">Impr.</div>
+                <div className="col-span-2 text-right">CTR</div>
+              </div>
 
-            {data.topQueries.length === 0 ? (
-              <p className="py-8 text-center text-muted-foreground">Aucune donnee</p>
-            ) : (
-              data.topQueries.map((row) => (
-                <div
-                  key={row.query}
-                  className="grid grid-cols-12 gap-4 py-3 hover:bg-secondary/30 rounded-lg transition-colors"
-                >
-                  <div className="col-span-6 min-w-0">
-                    <span className="text-sm font-medium text-foreground truncate block">
-                      {row.query}
-                    </span>
+              {data.topQueries.length === 0 ? (
+                <p className="py-8 text-center text-muted-foreground">Aucune donnee</p>
+              ) : (
+                data.topQueries.map((row) => (
+                  <div
+                    key={row.query}
+                    className="grid grid-cols-12 gap-4 py-3 hover:bg-secondary/30 rounded-lg transition-colors"
+                  >
+                    <div className="col-span-6 min-w-0">
+                      <span className="text-sm font-medium text-foreground truncate block">
+                        {row.query}
+                      </span>
+                    </div>
+                    <div className="col-span-2 text-right">
+                      <span className="font-mono text-sm text-muted-foreground">
+                        {formatNumber(row.clicks)}
+                      </span>
+                    </div>
+                    <div className="col-span-2 text-right">
+                      <span className="font-mono text-sm text-muted-foreground">
+                        {formatNumber(row.impressions)}
+                      </span>
+                    </div>
+                    <div className="col-span-2 text-right">
+                      <span className="font-mono text-sm text-muted-foreground">
+                        {Math.round(row.ctr * 100)}%
+                      </span>
+                    </div>
                   </div>
-                  <div className="col-span-2 text-right">
-                    <span className="font-mono text-sm text-muted-foreground">
-                      {formatNumber(row.clicks)}
-                    </span>
-                  </div>
-                  <div className="col-span-2 text-right">
-                    <span className="font-mono text-sm text-muted-foreground">
-                      {formatNumber(row.impressions)}
-                    </span>
-                  </div>
-                  <div className="col-span-2 text-right">
-                    <span className="font-mono text-sm text-muted-foreground">
-                      {Math.round(row.ctr * 100)}%
-                    </span>
-                  </div>
-                </div>
-              ))
-            )}
+                ))
+              )}
+            </div>
           </div>
         </>
       )}

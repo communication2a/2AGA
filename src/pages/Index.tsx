@@ -26,6 +26,7 @@ import { TechnicalSeoPanel } from "@/components/dashboard/TechnicalSeoPanel";
 import { ConversionsPanel } from "@/components/dashboard/ConversionsPanel";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSeoDiary } from "@/hooks/useSeoDiary";
 import { useKpiGoals } from "@/hooks/useKpiGoals";
 import { useSiteMembers } from "@/hooks/useSiteMembers";
@@ -70,6 +71,7 @@ const Index = () => {
   const [dateRange, setDateRange] = useState("7d");
   const [clarityDays, setClarityDays] = useState(3);
   const [showComparison, setShowComparison] = useState(true);
+  const [activeTab, setActiveTab] = useState("overview");
   const [initialized, setInitialized] = useState(false);
   const [searchInitialized, setSearchInitialized] = useState(false);
   const adminSectionRef = useRef<HTMLDivElement | null>(null);
@@ -101,10 +103,7 @@ const Index = () => {
       if (user && !searchInitialized) {
         await new Promise(resolve => setTimeout(resolve, 500));
         setSearchInitialized(true);
-        const sitesList = await fetchSites();
-        if (sitesList.length > 0) {
-          setSelectedSearchSite(sitesList[0].siteUrl);
-        }
+        await fetchSites();
       }
     };
 
@@ -141,6 +140,26 @@ const Index = () => {
   }, [selectedSearchSite, dateRange, fetchSearchAnalytics]);
 
   useEffect(() => {
+    if (!selectedSite || !searchSites.length) {
+      return;
+    }
+
+    const property = accounts
+      .flatMap((acc) => acc.propertySummaries || [])
+      .find((prop) => prop.property.split("/").pop() === selectedSite);
+
+    const preferredHost = normalizeHost(property?.displayName || "");
+    const matched =
+      searchSites.find((site) => normalizeHost(site.siteUrl) === preferredHost) ||
+      searchSites.find((site) => normalizeHost(site.siteUrl).includes(preferredHost)) ||
+      searchSites[0];
+
+    if (matched && matched.siteUrl !== selectedSearchSite) {
+      setSelectedSearchSite(matched.siteUrl);
+    }
+  }, [selectedSite, selectedSearchSite, searchSites, accounts]);
+
+  useEffect(() => {
     if (selectedSite) {
       const dates = getDateRangeIso(dateRange);
       fetchEntries(selectedSite, dates.start, dates.end);
@@ -168,10 +187,6 @@ const Index = () => {
 
   const handleSiteChange = (siteId: string) => {
     setSelectedSite(siteId);
-  };
-
-  const handleSearchSiteChange = (siteUrl: string) => {
-    setSelectedSearchSite(siteUrl);
   };
 
   if (!user) {
@@ -313,7 +328,7 @@ const Index = () => {
                 </p>
               </div>
               <Button
-                onClick={() => adminSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                onClick={() => setActiveTab("admin")}
                 className="min-w-[200px]"
               >
                 Activer la statistique
@@ -322,179 +337,189 @@ const Index = () => {
           </div>
         ) : null}
 
-        {isAdmin ? (
-          <div className="mt-6">
-            <div ref={adminSectionRef}>
-              <AdminConsolePanel
-                goals={goals}
-                goalsLoading={goalsLoading}
-                onSaveGoal={async (metricKey, value) => {
-                  if (!selectedSite) {
-                  return;
-                }
-                await upsertGoal({ property_id: selectedSite, metric_key: metricKey, target_value: value });
-              }}
-              onDeleteGoal={async (id) => {
-                await removeGoal(id);
-              }}
-              members={members}
-              membersLoading={membersLoading}
-              ownerId={ownerId}
-              onAddMember={async (input) => {
-                if (!selectedSite) {
-                  return;
-                }
-                await addMember({ ...input, property_id: selectedSite });
-              }}
-              onUpdateRole={async (id, role) => {
-                await updateMemberRole(id, role);
-              }}
-                onRemoveMember={async (id) => {
-                  await removeMember(id);
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-8">
+          <TabsList className="w-full justify-start overflow-x-auto">
+            <TabsTrigger value="overview">Vue d’ensemble</TabsTrigger>
+            <TabsTrigger value="acquisition">Acquisition</TabsTrigger>
+            <TabsTrigger value="seo">SEO</TabsTrigger>
+            <TabsTrigger value="social">Social</TabsTrigger>
+            {isAdmin ? <TabsTrigger value="admin">Admin</TabsTrigger> : null}
+          </TabsList>
+
+          <TabsContent value="overview" className="space-y-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mt-2">
+              {analyticsLoading || !metrics ? (
+                Array(5).fill(0).map((_, i) => (
+                  <Skeleton key={i} className="h-32 rounded-xl bg-secondary" />
+                ))
+              ) : (
+                metrics.map((metric, index) => (
+                  <MetricCard
+                    key={metric.title}
+                    {...metric}
+                    delay={100 + index * 100}
+                  />
+                ))
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              <div className="lg:col-span-2">
+                <VisitorsChart
+                  data={data?.dailyData}
+                  loading={analyticsLoading}
+                  dateRange={dateRange}
+                  compareData={data?.compareDailyData}
+                  showComparison={showComparison}
+                  onToggleComparison={setShowComparison}
+                  events={seoEntries?.map((entry) => ({ date: entry.entry_date, title: entry.title }))}
+                />
+              </div>
+              <TrafficSources data={data?.trafficSources} loading={analyticsLoading} />
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <TopPages data={data?.topPages} loading={analyticsLoading} />
+              <DeviceBreakdown data={data?.devices} loading={analyticsLoading} />
+            </div>
+          </TabsContent>
+
+          <TabsContent value="acquisition" className="space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              <CampaignsPanel data={data?.campaigns} loading={analyticsLoading} />
+              <CountriesPanel data={data?.countries} loading={analyticsLoading} />
+              <EventsPanel data={data?.events} loading={analyticsLoading} />
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <UtmPerformancePanel
+                campaigns={data?.campaigns}
+                spendByCampaign={spendByCampaign}
+                loading={analyticsLoading || spendLoading}
+              />
+              <AlertsPanel
+                loading={alertSettingsLoading}
+                settings={alertSettings}
+                alerts={alerts}
+                onSave={async (patch) => {
+                  if (!selectedSite) return;
+                  await saveSettings(selectedSite, patch);
                 }}
               />
             </div>
-          </div>
-        ) : null}
 
-        {/* Metrics Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mt-8">
-          {analyticsLoading || !metrics ? (
-            Array(5).fill(0).map((_, i) => (
-              <Skeleton key={i} className="h-32 rounded-xl bg-secondary" />
-            ))
-          ) : (
-            metrics.map((metric, index) => (
-              <MetricCard
-                key={metric.title}
-                {...metric}
-                delay={100 + index * 100}
-              />
-            ))
-          )}
-        </div>
-
-        {/* Charts Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-6">
-          <div className="lg:col-span-2">
-            <VisitorsChart
-              data={data?.dailyData}
-              loading={analyticsLoading}
-              dateRange={dateRange}
-              compareData={data?.compareDailyData}
-              showComparison={showComparison}
-              onToggleComparison={setShowComparison}
-              events={seoEntries?.map((entry) => ({ date: entry.entry_date, title: entry.title }))}
+            <ConversionsPanel
+              sessions={data?.sessions}
+              events={data?.events}
+              spendItems={spendItems}
+              loading={spendLoading}
+              onAddSpend={async (input) => {
+                if (!selectedSite) return;
+                await addSpend({ ...input, property_id: selectedSite });
+              }}
             />
-          </div>
-          <TrafficSources data={data?.trafficSources} loading={analyticsLoading} />
-        </div>
+          </TabsContent>
 
-        {/* Bottom Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-6">
-          <TopPages data={data?.topPages} loading={analyticsLoading} />
-          <DeviceBreakdown data={data?.devices} loading={analyticsLoading} />
-        </div>
+          <TabsContent value="seo" className="space-y-6">
+            <SearchConsolePanel
+              loading={searchLoading}
+              sites={searchSites}
+              selectedSite={selectedSearchSite}
+              data={searchData}
+            />
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-6">
-          <CampaignsPanel data={data?.campaigns} loading={analyticsLoading} />
-          <CountriesPanel data={data?.countries} loading={analyticsLoading} />
-          <EventsPanel data={data?.events} loading={analyticsLoading} />
-        </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <SeoPositionsPanel queries={searchData?.topQueries} loading={searchLoading} />
+              <TechnicalSeoPanel
+                loading={technicalLoading}
+                latest={latestTechnicalCheck}
+                siteUrl={selectedSearchSite}
+                onRun={async () => {
+                  if (!selectedSite || !selectedSearchSite) return;
+                  await runCheck(selectedSite, selectedSearchSite);
+                }}
+              />
+            </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-6">
-          <UtmPerformancePanel
-            campaigns={data?.campaigns}
-            spendByCampaign={spendByCampaign}
-            loading={analyticsLoading || spendLoading}
-          />
-          <AlertsPanel
-            loading={alertSettingsLoading}
-            settings={alertSettings}
-            alerts={alerts}
-            onSave={async (patch) => {
-              if (!selectedSite) return;
-              await saveSettings(selectedSite, patch);
-            }}
-          />
-        </div>
+            <SeoDiaryPanel
+              entries={seoEntries}
+              loading={seoLoading}
+              onAddEntry={async (entry) => {
+                if (!selectedSite) {
+                  return;
+                }
+                await addEntry({ ...entry, property_id: selectedSite });
+              }}
+              onUpdateEntry={async (id, entry) => {
+                await updateEntry(id, entry);
+              }}
+              onDeleteEntry={async (id) => {
+                await deleteEntry(id);
+              }}
+            />
+          </TabsContent>
 
-        <div className="mt-6">
-          <SeoDiaryPanel
-            entries={seoEntries}
-            loading={seoLoading}
-            onAddEntry={async (entry) => {
-              if (!selectedSite) {
-                return;
-              }
-              await addEntry({ ...entry, property_id: selectedSite });
-            }}
-            onUpdateEntry={async (id, entry) => {
-              await updateEntry(id, entry);
-            }}
-            onDeleteEntry={async (id) => {
-              await deleteEntry(id);
-            }}
-          />
-        </div>
+          <TabsContent value="social" className="space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <InstagramPanel loading={instagramLoading} summary={instagramSummary} />
+              <ClarityPanel
+                loading={integrationsLoading || clarityLoading}
+                integration={integration}
+                siteUrl={selectedSearchSite}
+                summary={claritySummary}
+                onSave={async (projectId, tokenKey, enabled) => {
+                  if (!selectedSite) return;
+                  await saveClarity(selectedSite, projectId, tokenKey, enabled);
+                }}
+                onAutoDetect={async () => {
+                  if (!selectedSite || !selectedSearchSite) return;
+                  await autoDetectClarity(selectedSite, selectedSearchSite);
+                }}
+                selectedDays={clarityDays}
+                onDaysChange={setClarityDays}
+                onRefreshInsights={async (tokenKey?: string, days?: number) => {
+                  if (!selectedSite) return;
+                  await fetchClarityInsights(selectedSite, days || clarityDays, tokenKey);
+                }}
+              />
+            </div>
+          </TabsContent>
 
-        <SearchConsolePanel
-          loading={searchLoading}
-          sites={searchSites}
-          selectedSite={selectedSearchSite}
-          onSiteChange={handleSearchSiteChange}
-          data={searchData}
-        />
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-6">
-          <SeoPositionsPanel queries={searchData?.topQueries} loading={searchLoading} />
-          <TechnicalSeoPanel
-            loading={technicalLoading}
-            latest={latestTechnicalCheck}
-            siteUrl={selectedSearchSite}
-            onRun={async () => {
-              if (!selectedSite || !selectedSearchSite) return;
-              await runCheck(selectedSite, selectedSearchSite);
-            }}
-          />
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-6">
-          <InstagramPanel loading={instagramLoading} summary={instagramSummary} />
-          <ClarityPanel
-            loading={integrationsLoading || clarityLoading}
-            integration={integration}
-            siteUrl={selectedSearchSite}
-            summary={claritySummary}
-            onSave={async (projectId, tokenKey, enabled) => {
-              if (!selectedSite) return;
-              await saveClarity(selectedSite, projectId, tokenKey, enabled);
-            }}
-            onAutoDetect={async () => {
-              if (!selectedSite || !selectedSearchSite) return;
-              await autoDetectClarity(selectedSite, selectedSearchSite);
-            }}
-            selectedDays={clarityDays}
-            onDaysChange={setClarityDays}
-            onRefreshInsights={async (tokenKey?: string, days?: number) => {
-              if (!selectedSite) return;
-              await fetchClarityInsights(selectedSite, days || clarityDays, tokenKey);
-            }}
-          />
-        </div>
-
-        <div className="mt-6">
-          <ConversionsPanel
-            sessions={data?.sessions}
-            events={data?.events}
-            spendItems={spendItems}
-            loading={spendLoading}
-            onAddSpend={async (input) => {
-              if (!selectedSite) return;
-              await addSpend({ ...input, property_id: selectedSite });
-            }}
-          />
-        </div>
+          {isAdmin ? (
+            <TabsContent value="admin" className="space-y-6">
+              <div ref={adminSectionRef}>
+                <AdminConsolePanel
+                  goals={goals}
+                  goalsLoading={goalsLoading}
+                  onSaveGoal={async (metricKey, value) => {
+                    if (!selectedSite) {
+                      return;
+                    }
+                    await upsertGoal({ property_id: selectedSite, metric_key: metricKey, target_value: value });
+                  }}
+                  onDeleteGoal={async (id) => {
+                    await removeGoal(id);
+                  }}
+                  members={members}
+                  membersLoading={membersLoading}
+                  ownerId={ownerId}
+                  onAddMember={async (input) => {
+                    if (!selectedSite) {
+                      return;
+                    }
+                    await addMember({ ...input, property_id: selectedSite });
+                  }}
+                  onUpdateRole={async (id, role) => {
+                    await updateMemberRole(id, role);
+                  }}
+                  onRemoveMember={async (id) => {
+                    await removeMember(id);
+                  }}
+                />
+              </div>
+            </TabsContent>
+          ) : null}
+        </Tabs>
 
         {/* Footer */}
         <footer className="mt-12 pt-8 border-t border-border text-center text-sm text-muted-foreground opacity-0 animate-fade-in" style={{ animationDelay: "800ms" }}>
@@ -513,6 +538,18 @@ function formatDuration(seconds: number): string {
   const mins = Math.floor(seconds / 60);
   const secs = Math.floor(seconds % 60);
   return `${mins} min ${secs} s`;
+}
+
+function normalizeHost(input: string): string {
+  if (!input) return "";
+  const value = input.trim().toLowerCase();
+  const withProtocol = /^https?:\/\//.test(value) ? value : `https://${value}`;
+  try {
+    const hostname = new URL(withProtocol).hostname;
+    return hostname.replace(/^www\./, "");
+  } catch {
+    return value.replace(/^www\./, "");
+  }
 }
 
 function getDateRangeIso(range: string): {

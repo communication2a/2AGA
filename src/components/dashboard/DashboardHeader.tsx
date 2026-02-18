@@ -37,18 +37,20 @@ export function DashboardHeader({
         </p>
       </div>
 
-      <div className="flex items-center gap-3 opacity-0 animate-fade-in" style={{ animationDelay: "100ms" }}>
+      <div className="flex w-full flex-col sm:w-auto sm:flex-row sm:items-center gap-3 opacity-0 animate-fade-in" style={{ animationDelay: "100ms" }}>
         <SiteSelector 
           value={selectedSite} 
           onValueChange={onSiteChange}
           sites={sites}
           loading={loading && sites.length === 0}
         />
-        <DateRangePicker value={dateRange} onValueChange={onDateRangeChange} />
+        <div className="w-full sm:w-auto">
+          <DateRangePicker value={dateRange} onValueChange={onDateRangeChange} />
+        </div>
         <Button 
           size="icon" 
           variant="outline" 
-          className="bg-secondary border-border"
+          className="bg-secondary border-border self-end sm:self-auto"
           disabled={loading}
         >
           {loading ? (

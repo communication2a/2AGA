@@ -26,7 +26,7 @@ export function DateRangePicker({ value, onValueChange }: DateRangePickerProps) 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" className="bg-secondary border-border gap-2">
+        <Button variant="outline" className="w-full sm:w-auto bg-secondary border-border gap-2 justify-between sm:justify-center">
           <Calendar className="h-4 w-4 text-primary" />
           <span>{currentRange}</span>
           <ChevronDown className="h-4 w-4 text-muted-foreground" />
