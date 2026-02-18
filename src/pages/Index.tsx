@@ -24,6 +24,11 @@ import { AlertsPanel } from "@/components/dashboard/AlertsPanel";
 import { SeoPositionsPanel } from "@/components/dashboard/SeoPositionsPanel";
 import { TechnicalSeoPanel } from "@/components/dashboard/TechnicalSeoPanel";
 import { ConversionsPanel } from "@/components/dashboard/ConversionsPanel";
+import { FunnelPanel } from "@/components/dashboard/FunnelPanel";
+import { AnomaliesPanel } from "@/components/dashboard/AnomaliesPanel";
+import { ContentWinnersPanel } from "@/components/dashboard/ContentWinnersPanel";
+import { LandingPagesSeoPanel } from "@/components/dashboard/LandingPagesSeoPanel";
+import { AttributionLitePanel } from "@/components/dashboard/AttributionLitePanel";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -35,6 +40,7 @@ import { useAlertSettings } from "@/hooks/useAlertSettings";
 import { useMarketingSpend } from "@/hooks/useMarketingSpend";
 import { useTechnicalSeo } from "@/hooks/useTechnicalSeo";
 import { useClarityInsights } from "@/hooks/useClarityInsights";
+import { exportDashboardCsvPack, exportDashboardReport } from "@/lib/exportDashboard";
 
 const Index = () => {
   const navigate = useNavigate();
@@ -185,6 +191,38 @@ const Index = () => {
     navigate("/auth");
   };
 
+  const handleExportCsv = () => {
+    if (!selectedSite) return;
+    const siteName = sites.find((site) => site.id === selectedSite)?.name || selectedSite;
+    const generatedAt = new Date().toISOString();
+    exportDashboardCsvPack({
+      siteName,
+      propertyId: selectedSite,
+      dateRange,
+      generatedAt,
+      analytics: data,
+      searchData,
+      seoEntries,
+      clarity: claritySummary,
+    });
+  };
+
+  const handleExportReport = () => {
+    if (!selectedSite) return;
+    const siteName = sites.find((site) => site.id === selectedSite)?.name || selectedSite;
+    const generatedAt = new Date().toISOString();
+    exportDashboardReport({
+      siteName,
+      propertyId: selectedSite,
+      dateRange,
+      generatedAt,
+      analytics: data,
+      searchData,
+      seoEntries,
+      clarity: claritySummary,
+    });
+  };
+
   const handleSiteChange = (siteId: string) => {
     setSelectedSite(siteId);
   };
@@ -289,7 +327,7 @@ const Index = () => {
 
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* User info bar */}
-        <div className="flex items-center justify-between mb-6 opacity-0 animate-fade-in">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-6 opacity-0 animate-fade-in">
           <div className="flex items-center gap-3">
             {user.user_metadata?.avatar_url && (
               <img 
@@ -302,15 +340,23 @@ const Index = () => {
               {user.email}
             </span>
           </div>
-          <Button 
-            variant="ghost" 
-            size="sm" 
-            onClick={handleSignOut}
-            className="text-muted-foreground hover:text-foreground"
-          >
-            <LogOut className="h-4 w-4 mr-2" />
-            Se deconnecter
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="outline" size="sm" onClick={handleExportCsv}>
+              Export CSV
+            </Button>
+            <Button variant="outline" size="sm" onClick={handleExportReport}>
+              Export Rapport
+            </Button>
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              onClick={handleSignOut}
+              className="text-muted-foreground hover:text-foreground"
+            >
+              <LogOut className="h-4 w-4 mr-2" />
+              Se deconnecter
+            </Button>
+          </div>
         </div>
 
         <DashboardHeader
@@ -387,6 +433,15 @@ const Index = () => {
               <TopPages data={data?.topPages} loading={analyticsLoading} />
               <DeviceBreakdown data={data?.devices} loading={analyticsLoading} />
             </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <FunnelPanel
+                sessions={data?.sessions}
+                bounceRate={data?.bounceRate}
+                events={data?.events}
+              />
+              <AnomaliesPanel dailyData={data?.dailyData} />
+            </div>
           </TabsContent>
 
           <TabsContent value="acquisition" className="space-y-6">
@@ -423,6 +478,11 @@ const Index = () => {
                 await addSpend({ ...input, property_id: selectedSite });
               }}
             />
+
+            <AttributionLitePanel
+              sources={data?.trafficSources}
+              campaigns={data?.campaigns}
+            />
           </TabsContent>
 
           <TabsContent value="seo" className="space-y-6">
@@ -445,6 +505,18 @@ const Index = () => {
                   if (!selectedSite || !selectedSearchSite) return;
                   await runCheck(selectedSite, selectedSearchSite);
                 }}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <LandingPagesSeoPanel
+                pages={data?.topPages}
+                totalClicks={searchData?.clicks}
+                totalImpressions={searchData?.impressions}
+              />
+              <ContentWinnersPanel
+                topPages={data?.topPages}
+                topQueries={searchData?.topQueries}
               />
             </div>
 
