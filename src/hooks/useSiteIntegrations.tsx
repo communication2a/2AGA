@@ -65,10 +65,39 @@ export function useSiteIntegrations() {
     }
   }, []);
 
+  const autoDetectClarity = useCallback(async (propertyId: string, siteUrl: string) => {
+    setLoading(true);
+    try {
+      const response = await supabase.functions.invoke("clarity-detect", {
+        body: { propertyId, siteUrl },
+      });
+
+      if (response.error) {
+        throw new Error(response.error.message);
+      }
+
+      const integrationData = response.data?.integration as SiteIntegration | undefined;
+      if (!integrationData) {
+        throw new Error("Reponse Clarity invalide");
+      }
+
+      setIntegration(integrationData);
+      toast.success("Project ID Clarity detecte automatiquement");
+      return integrationData;
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "Erreur inconnue";
+      toast.error("Detection Clarity impossible: " + message);
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   return {
     loading,
     integration,
     fetchIntegration,
     saveClarity,
+    autoDetectClarity,
   };
 }

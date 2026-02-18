@@ -40,7 +40,7 @@ const Index = () => {
   const { loading: analyticsLoading, accounts, data, fetchAccounts, fetchAnalyticsData } = useGoogleAnalytics();
   const { loading: searchLoading, sites: searchSites, data: searchData, fetchSites, fetchSearchAnalytics } = useSearchConsole();
   const { loading: instagramLoading, summary: instagramSummary, fetchSummary: fetchInstagramSummary } = useInstagramInsights();
-  const { loading: integrationsLoading, integration, fetchIntegration, saveClarity } = useSiteIntegrations();
+  const { loading: integrationsLoading, integration, fetchIntegration, saveClarity, autoDetectClarity } = useSiteIntegrations();
   const { loading: alertSettingsLoading, settings: alertSettings, fetchSettings, saveSettings } = useAlertSettings();
   const { loading: spendLoading, items: spendItems, fetchSpend, addSpend } = useMarketingSpend();
   const { loading: technicalLoading, latest: latestTechnicalCheck, fetchLatest: fetchLatestTechnicalCheck, runCheck } = useTechnicalSeo();
@@ -461,9 +461,14 @@ const Index = () => {
           <ClarityPanel
             loading={integrationsLoading}
             integration={integration}
+            siteUrl={selectedSearchSite}
             onSave={async (projectId, enabled) => {
               if (!selectedSite) return;
               await saveClarity(selectedSite, projectId, enabled);
+            }}
+            onAutoDetect={async () => {
+              if (!selectedSite || !selectedSearchSite) return;
+              await autoDetectClarity(selectedSite, selectedSearchSite);
             }}
           />
         </div>

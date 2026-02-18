@@ -20,3 +20,6 @@ verify_jwt = false
 
 [functions.technical-seo-check]
 verify_jwt = false
+
+[functions.clarity-detect]
+verify_jwt = false

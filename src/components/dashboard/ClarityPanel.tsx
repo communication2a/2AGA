@@ -8,10 +8,12 @@ import type { SiteIntegration } from "@/hooks/useSiteIntegrations";
 interface ClarityPanelProps {
   loading?: boolean;
   integration?: SiteIntegration | null;
+  siteUrl?: string;
   onSave: (projectId: string, enabled: boolean) => Promise<void>;
+  onAutoDetect: () => Promise<void>;
 }
 
-export function ClarityPanel({ loading, integration, onSave }: ClarityPanelProps) {
+export function ClarityPanel({ loading, integration, siteUrl, onSave, onAutoDetect }: ClarityPanelProps) {
   const [projectId, setProjectId] = useState("");
   const [enabled, setEnabled] = useState(false);
 
@@ -45,6 +47,9 @@ export function ClarityPanel({ loading, integration, onSave }: ClarityPanelProps
         />
         <Button disabled={loading} onClick={() => onSave(projectId.trim(), enabled)}>
           Enregistrer
+        </Button>
+        <Button variant="outline" disabled={loading || !siteUrl} onClick={onAutoDetect}>
+          Detecter auto
         </Button>
         <Button variant="outline" disabled={!canOpen} onClick={() => window.open(url, "_blank", "noopener,noreferrer")}>
           Ouvrir Clarity
