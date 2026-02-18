@@ -71,7 +71,15 @@ export function ClarityPanel({
           <Button variant="outline" className="flex-1" disabled={loading || !siteUrl} onClick={onAutoDetect}>
             Detecter ID
           </Button>
-          <Button variant="outline" className="flex-1" disabled={loading} onClick={onRefreshInsights}>
+          <Button
+            variant="outline"
+            className="flex-1"
+            disabled={loading || !tokenKey.trim()}
+            onClick={async () => {
+              await onSave(projectId.trim(), tokenKey.trim(), enabled);
+              await onRefreshInsights();
+            }}
+          >
             Sync API
           </Button>
         </div>

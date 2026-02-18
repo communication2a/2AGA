@@ -48,13 +48,15 @@ export function useInstagramInsights() {
       return response.data as InstagramSummary;
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : "Erreur inconnue";
-      console.error("Error fetching Instagram summary:", error);
       const lower = message.toLowerCase();
       const isNotConnected =
         lower.includes("no instagram token available") ||
         lower.includes("invalid user token") ||
         lower.includes("instagram non connecte");
 
+      if (!isNotConnected) {
+        console.error("Error fetching Instagram summary:", error);
+      }
       if (!isNotConnected) {
         toast.error("Erreur Instagram : " + message);
       }

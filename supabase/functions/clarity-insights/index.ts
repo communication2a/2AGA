@@ -158,13 +158,6 @@ serve(async (req) => {
       });
     }
 
-    if (!integration.clarity_enabled) {
-      return new Response(JSON.stringify({ error: "Clarity integration disabled" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
     const rawTokens = Deno.env.get("CLARITY_EXPORT_TOKENS_JSON");
     if (!rawTokens) {
       return new Response(JSON.stringify({ error: "CLARITY_EXPORT_TOKENS_JSON secret missing" }), {
