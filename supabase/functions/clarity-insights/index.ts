@@ -168,7 +168,14 @@ serve(async (req) => {
 
     const tokensMap = JSON.parse(rawTokens) as TokensMap;
 
-    let tokenKey = requestTokenKey || integration.clarity_token_key || "";
+    const requestedKey = typeof requestTokenKey === "string" ? requestTokenKey.trim() : "";
+    let tokenKey = requestedKey || integration.clarity_token_key || "";
+    if (tokenKey && !tokensMap[tokenKey]) {
+      const insensitiveMatch = Object.keys(tokensMap).find((key) => key.toLowerCase() === tokenKey.toLowerCase());
+      if (insensitiveMatch) {
+        tokenKey = insensitiveMatch;
+      }
+    }
     if (!tokenKey && integration.clarity_project_id) {
       const match = Object.entries(tokensMap).find(([, tkn]) => parseJwtSub(tkn) === integration.clarity_project_id);
       if (match) {
@@ -176,10 +183,22 @@ serve(async (req) => {
       }
     }
 
+    if ((!tokenKey || !tokensMap[tokenKey]) && tokensMap["2a Organisation"]) {
+      tokenKey = "2a Organisation";
+    }
+
+    if (!tokenKey || !tokensMap[tokenKey]) {
+      const availableKeys = Object.keys(tokensMap);
+      const fallbackKey = availableKeys[0] || "";
+      if (fallbackKey) {
+        tokenKey = fallbackKey;
+      }
+    }
+
     if (!tokenKey || !tokensMap[tokenKey]) {
       return new Response(
         JSON.stringify({
-          error: "Clarity token key is not configured for this property",
+          error: "No valid Clarity token key found",
           availableKeys: Object.keys(tokensMap),
         }),
         {
