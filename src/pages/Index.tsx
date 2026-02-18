@@ -75,6 +75,16 @@ const Index = () => {
   
   const [selectedSite, setSelectedSite] = useState("");
   const [selectedSearchSite, setSelectedSearchSite] = useState("");
+  const [searchSiteMap, setSearchSiteMap] = useState<Record<string, string>>(() => {
+    try {
+      const raw = localStorage.getItem("searchSiteMap.v1");
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      return typeof parsed === "object" && parsed ? parsed : {};
+    } catch {
+      return {};
+    }
+  });
   const [dateRange, setDateRange] = useState("7d");
   const [clarityDays, setClarityDays] = useState(3);
   const [showComparison, setShowComparison] = useState(true);
@@ -151,6 +161,14 @@ const Index = () => {
       return;
     }
 
+    const mappedSite = searchSiteMap[selectedSite];
+    if (mappedSite && searchSites.some((site) => site.siteUrl === mappedSite)) {
+      if (mappedSite !== selectedSearchSite) {
+        setSelectedSearchSite(mappedSite);
+      }
+      return;
+    }
+
     const property = accounts
       .flatMap((acc) => acc.propertySummaries || [])
       .find((prop) => prop.property.split("/").pop() === selectedSite);
@@ -163,8 +181,13 @@ const Index = () => {
 
     if (matched && matched.siteUrl !== selectedSearchSite) {
       setSelectedSearchSite(matched.siteUrl);
+      setSearchSiteMap((prev) => {
+        const next = { ...prev, [selectedSite]: matched.siteUrl };
+        localStorage.setItem("searchSiteMap.v1", JSON.stringify(next));
+        return next;
+      });
     }
-  }, [selectedSite, selectedSearchSite, searchSites, accounts]);
+  }, [selectedSite, selectedSearchSite, searchSites, accounts, searchSiteMap]);
 
   useEffect(() => {
     if (selectedSite) {
@@ -246,6 +269,12 @@ const Index = () => {
 
   const handleSearchSiteChange = (siteUrl: string) => {
     setSelectedSearchSite(siteUrl);
+    if (!selectedSite) return;
+    setSearchSiteMap((prev) => {
+      const next = { ...prev, [selectedSite]: siteUrl };
+      localStorage.setItem("searchSiteMap.v1", JSON.stringify(next));
+      return next;
+    });
   };
 
   if (!user) {
