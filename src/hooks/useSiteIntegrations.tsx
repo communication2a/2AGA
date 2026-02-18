@@ -73,7 +73,14 @@ export function useSiteIntegrations() {
       });
 
       if (response.error) {
-        throw new Error(response.error.message);
+        const context = (response.error as { context?: { body?: unknown } }).context;
+        const details = context?.body
+          ? typeof context.body === "string"
+            ? context.body
+            : JSON.stringify(context.body)
+          : "";
+        const message = details ? `${response.error.message} - ${details}` : response.error.message;
+        throw new Error(message);
       }
 
       const integrationData = response.data?.integration as SiteIntegration | undefined;
